@@ -106,6 +106,22 @@ body.ovopen { overflow: hidden }
 #gpview { overflow: hidden; position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px }
 #gpframe { width: 1123px; border: 0; transform-origin: top left; display: block; background: #e9ebef }
 #gppanel .rowp { border-top: 1px dashed var(--line); padding-top: 4px; margin-top: 4px }
+#ssov { position: fixed; inset: 0; z-index: 25; background: var(--bg); overflow: auto; padding: 0 14px 14px }
+#ssov:not(.open) { display: none }
+#ssov .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: var(--bg) }
+#ssov .bar button.on { background: var(--navy); color: #fff }
+#ssov .cols { display: grid; grid-template-columns: minmax(280px, 380px) minmax(0, 1fr); gap: 14px; align-items: start }
+#sspanel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px }
+#sspanel details { border-top: 1px solid var(--line); padding: 6px 0 } #sspanel summary { font-weight: 700; cursor: pointer; min-height: 32px }
+#sspanel label.f { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #4b5260; margin: 6px 0 }
+#sspanel label.k { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin: 6px 0; min-height: 32px }
+#sspanel input:not([type=checkbox]), #sspanel select { width: 100%; font-size: 16px }
+#sspanel input.bad { border-color: #c62828; background: #fdecec } #sspanel p.bad { color: #c62828; font-size: 13px }
+#sspanel .muted { color: #6b7280; font-size: 12.5px }
+#sspanel .chip { min-height: 36px; margin: 3px 2px; padding: 0 10px; border-radius: 18px } #sspanel .chip.on { background: #534AB7; color: #fff; border-color: #534AB7 } #sspanel .chip.few:not(.on) { color: #8a8f99 }
+#ssview { overflow: hidden; position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px }
+#ssframe { width: 1123px; border: 0; transform-origin: top left; display: block; background: #e9ebef }
+@media (max-width: 860px) { #ssov .cols { grid-template-columns: minmax(0, 1fr) } #ssview { order: -1 } }
 @media (max-width: 860px) { #gpov .cols { grid-template-columns: minmax(0, 1fr) } #gpview { order: -1 } }
 @media (max-width: 860px) { #srov .cols { grid-template-columns: minmax(0, 1fr) } #srview { order: -1 } }
 main > section { min-width: 0 }
@@ -201,6 +217,7 @@ input.bad { border-color: #c62828; background: #fdecec }
       <button id="dvwbtn"></button>
       <button id="srbtn"></button>
       <button id="gpbtn"></button>
+      <button id="ssbtn"></button>
       <hr><input id="oppname"><button id="newopp" data-t="newOpp"></button>
       <hr><button id="reset" data-t="reset"></button><button id="delopp" data-t="delOpp"></button>
     </div>
@@ -271,6 +288,11 @@ input.bad { border-color: #c62828; background: #fdecec }
   <div class="bar"><button id="gpclose" data-g2="close"></button><button data-v="it" data-g2="sit"></button><button data-v="en" data-g2="sen"></button><button data-v="ath" data-g2="ath"></button>
     <button id="gppdf" data-g2="pdf"></button><span id="gpmsg" class="muted"></span></div>
   <div class="cols"><div id="gppanel"></div><div id="gpview"><iframe id="gpframe" title="game plan"></iframe></div></div>
+</div>
+<div id="ssov" role="dialog" aria-modal="true">
+  <div class="bar"><button id="ssclose" data-s2="close"></button><button data-v="it" data-s2="it"></button><button data-v="en" data-s2="en"></button>
+    <button id="sspdf" data-s2="pdf"></button><span id="ssmsg" class="muted"></span></div>
+  <div class="cols"><div id="sspanel"></div><div id="ssview"><iframe id="ssframe" title="distribuzione sestetto"></iframe></div></div>
 </div>
 <script id="src_dvw_tools" type="text/plain">#!/usr/bin/env python3
 """
@@ -632,11 +654,11 @@ def build(M, K_THEM=15, K_US=10, our_servers=None, flat_so=False):
             s = T[0]; w = m['w']; them_won = r['winner'] == 'T'
             if s['team'] == 'O':          # serve the opponents of 'them' (in our games = us)
                 so[s['rot']][0] += w; so[s['rot']][1] += w * them_won
-                if m['w'] > 1:
+                if m.get('vs_us', m['w'] > 1):
                     abp[s['num']][0] += 1; abp[s['num']][1] += not them_won; srv_us[s['orot']][s['num']] += 1
             else:
                 bp[s['num']][0] += w; bp[s['num']][1] += w * them_won; srv_them[s['rot']][s['num']] += w
-                if m['w'] > 1:
+                if m.get('vs_us', m['w'] > 1):
                     aso[s['orot']][0] += 1; aso[s['orot']][1] += not them_won
     if not abp: raise SystemExit('Nessuna gara noi-loro trovata: servono per il modello.')
     tso = sum(v[1] for v in so.values()) / sum(v[0] for v in so.values())
@@ -682,9 +704,17 @@ def main():
     ap.add_argument('--weight', type=float, default=3.0); ap.add_argument('--sets', type=int, default=20000)
     ap.add_argument('--our-servers', default=None, help='es. "1:3,6:6,5:9,4:1,3:27,2:13"')
     ap.add_argument('--flat-so', action='store_true')
+    ap.add_argument('--file-weight', default=None, help='peso diverso per singoli file: "parte_del_nome:peso,..." (es. "SUPERCUP:1"); '
+                    'la gara resta una gara noi-loro per i nostri dati')
     a = ap.parse_args()
     osrv = {int(k): int(v) for k, v in (x.split(':') for x in a.our_servers.split(','))} if a.our_servers else None
     M = [parse_file(p, a.team, a.us, a.weight) for p in sorted(glob.glob(os.path.join(a.folder, '*.dvw')))]
+    fw = {k: float(v) for k, v in (x.rsplit(':', 1) for x in a.file_weight.split(','))} if a.file_weight else {}
+    for m in M:
+        m['vs_us'] = a.us.upper() in m['opp'].upper()
+        for k, v in fw.items():
+            if k.upper() in m['file'].upper(): m['w'] = v
+    print('File e pesi:', [(m['file'], m['w'], 'noi-loro' if m['vs_us'] else '') for m in M])
     md = build(M, our_servers=osrv, flat_so=a.flat_so)
     print('Loro cambio palla per rotazione:', {r: round(v * 100) for r, v in sorted(md['them_so'].items())})
     print('Loro battitrice per rotazione:', md['ST'], '| nostra battitrice per nostra rotazione:', md['SU'])
@@ -1921,6 +1951,265 @@ def gp_render(cfg_json, files_json, bench_json, lang='it', which='staff'):
     staff = GP.html(pages)
     return GP.to_en(staff) if lang == 'en' else staff
 </script>
+<script id="src_sestetto" type="text/plain">#!/usr/bin/env python3
+"""Distribuzione Sestetto: setter distribution by rotation x middle call (DataVolley-style sheet).
+
+Usage:
+  python3 distribuzione_sestetto.py --dvw ../dvw --team OLYMPIADA --us AEL --setter 11 \
+      --title "Olympiada Neapolis" --sub "7 partite campionato W1-W7" --lang it --out out.pdf \
+      [--quality pos|all] [--calls "KC;K1;K7;KP;K2+KM;KF"]
+
+Filter: side-out (first ball after reception), first attack after the setter's set.
+quality pos = reception # or + only. Raw counts (no x3 weighting).
+Columns: one box per call group + total ("P in N").
+Inside a box: top = back-row attacks, bottom = front-row attacks, by lane (z2 / C / z4).
+With the setter front row (P4, P3, P2) the z2 lane is labelled "set" (setter dump);
+for calls where the middle runs behind the setter (K2, KM, KF, KD, KG) the order is "C set z4".
+"""
+import sys, os, glob, argparse, html
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from dvw_tools import parse_file, setter_sets, ROTS
+
+BEHIND = {'K2', 'KM', 'KF', 'KD', 'KG', 'KB'}
+MIN_COLOR = 5   # impaginazione: celle colorate solo da 5 attacchi in su / layout: cells coloured from 5 attacks up
+L = {
+ 'it': dict(head='Distribuzione sestetto', after={'pos': 'dopo ricezione # / +', 'all': 'dopo ricezione (tutte)'},
+            legend='Riquadro: riga alta = seconda linea, riga bassa = prima linea; corsie z2 · C · z4 ("set" = palleggiatrice in prima linea). '
+                   'Cella: attacchi (n) · quota sulla chiamata (%) · punto (#) · Eff = (punti − errori − murati) / attacchi, verde da +30%, rossa se negativa. '
+                   f'Colorate solo le celle con almeno {MIN_COLOR} attacchi: più scura = quota più alta. In testa: % cambio palla vinto · n° ricezioni. '
+                   'Primo attacco dopo l\'alzata, conteggi reali (nessun peso).', tot='R', other='Altre chiamate (solo nel totale)'),
+ 'en': dict(head='Setter distribution', after={'pos': 'after # / + reception', 'all': 'after reception (all)'},
+            legend='Box: top row = back row, bottom row = front row; lanes z2 · C · z4 ("set" = setter front row). '
+                   'Cell: attacks (n) · share within the call (%) · kill (#) · Eff = (kills − errors − blocked) / attacks, green from +30%, red if negative. '
+                   f'Only cells with at least {MIN_COLOR} attacks are coloured: darker = larger share. Header: side-out won % · n° receptions. '
+                   'First attack after the set, raw counts (no weighting).', tot='R', other='Other calls (in the total only)'),
+}
+
+def lane(x, setter):
+    if x['dest'] == 'P' or x['att'] == setter: return 'z2'   # setter dump -> "set" lane
+    if x['back']:
+        return 'z2' if x['sz'] in ('1', '9', '2') else 'z4' if x['sz'] in ('5', '7', '4') else 'C'
+    if x['dest'] == 'C': return 'C'
+    if x['sz'] in ('2', '9', '1'): return 'z2'
+    if x['sz'] in ('4', '7', '5'): return 'z4'
+    return 'z2' if x['dest'] == 'O' else 'z4'   # cross in 3 by a non-middle stays in her own lane
+
+def cell(rows, tot):
+    n = len(rows)
+    if not n: return dict(n='.', p='----' if not tot else '.', k='.', e='.', neg=False)
+    k = sum(r['ev'] == '#' for r in rows); bad = sum(r['ev'] in ('=', '/') for r in rows)
+    eff = round(100 * (k - bad) / n)
+    return dict(n=str(n), p=f"{round(100*n/tot)}%", k=f"{round(100*k/n)}%" if k else '.', e=f"{eff}%" if eff else '.', neg=eff < 0)
+
+def _num(v):
+    """'53%' -> 53, '.' -> 0 (solo per il disegno) / for drawing only"""
+    try: return int(str(v).rstrip('%'))
+    except ValueError: return 0
+
+def _td(c):
+    """una cella (valori di cell(), non ricalcolati) / one cell (values from cell(), not recomputed)"""
+    if c is None: return '<td class="off"></td>'
+    if c['n'] == '.': return '<td class="nil">·</td>'
+    n, p, e = int(c['n']), _num(c['p']), _num(c['e'])
+    bg = f' style="background:rgba(83,74,183,{0.10 + 0.62 * p / 100:.2f})"' if n >= MIN_COLOR else ''
+    cl = 'neg' if c['neg'] else 'pos' if e >= 30 else ''
+    kv = '0%' if c['k'] == '.' else c['k']
+    ev = '0%' if c['e'] == '.' else c['e'] if c['neg'] else '+' + c['e']
+    return (f'<td class="{"col" if bg else "few"}"{bg}><b>{c["n"]}</b><i>{c["p"]}</i>'
+            f'<i># {kv}</i><i class="{cl}">Eff {ev}</i></td>')
+
+def box(rows, nrec, so, label, setter_front, behind, is_tot, lg):
+    tot = len(rows)
+    if setter_front:
+        order = [('C', 'C'), ('z2', 'set'), ('z4', 'z4')] if behind else [('z2', 'set'), ('C', 'C'), ('z4', 'z4')]
+        top_lanes = ['z2', 'C']
+    else:
+        order = [('z2', 'z2'), ('C', 'C'), ('z4', 'z4')]
+        top_lanes = ['C']
+    lab = f"{lg['tot']}{label}" if is_tot else label
+    soT = f"{round(100*so/nrec)}%" if nrec else '–'
+    def line(top):
+        tds = []
+        for key, _ in order:
+            rr = [r for r in rows if r['_back'] == top and r['_lane'] == key]
+            tds.append(_td(None if top and key not in top_lanes and not rr else cell(rr, tot)))
+        return ''.join(tds)
+    cls = 'bx' + (' tot' if is_tot else '') + ('' if tot else ' empty')
+    return (f'<div class="{cls}"><div class="hd"><b>{lab}</b><span>SO {soT} · {nrec or 0}</span></div>'
+            f'<table><tr class="bk">{line(True)}</tr><tr class="fr">{line(False)}</tr>'
+            '<tr class="ln">' + ''.join(f'<td>{t}</td>' for _, t in order) + '</tr></table></div>')
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--dvw', required=True); ap.add_argument('--team', required=True); ap.add_argument('--us', default='AEL')
+    ap.add_argument('--setter', type=int, required=True); ap.add_argument('--title', required=True); ap.add_argument('--sub', default='')
+    ap.add_argument('--lang', default='it'); ap.add_argument('--out', required=True); ap.add_argument('--quality', default='pos')
+    ap.add_argument('--calls', default='KC;K1;K7;KP;K2+KM;KF')
+    a = ap.parse_args(); lg = L[a.lang]
+    M = [parse_file(p, a.team, a.us, 1) for p in sorted(glob.glob(os.path.join(a.dvw, '*.dvw')))]
+    F = {m['file']: m for m in M}
+    S = [x for x in setter_sets(M, a.setter) if x['phase'] == 'side' and x['n_in'] == 1 and (a.quality == 'all' or x['q'] == 'pos')]
+    roster = {}
+    for m in M: roster.update(m['roster'])
+    for x in S:
+        T = F[x['file']]['rallies'][x['rally']]['touches']; p = T[x['idx'] - 1]
+        x['call'] = p['rest'][:2] if p['skill'] == 'E' and p['rest'][:1] == 'K' else '--'
+        x['_lane'] = lane(x, a.setter); x['_back'] = bool(x['back'])
+    groups = [(g, set(g.split('+'))) for g in a.calls.split(';')]
+    used = set().union(*[s for _, s in groups])
+    others = sorted({x['call'] for x in S} - used)
+    rows_html = []
+    for rot in ROTS:
+        R = [x for x in S if x['rot'] == rot]
+        sf = rot in (4, 3, 2)
+        bxs = []
+        for g, cs in groups:
+            rr = [x for x in R if x['call'] in cs]
+            bxs.append(box(rr, len(rr), sum(x['winner'] == 'T' for x in rr), g.replace('+', '/'), sf, bool(cs & BEHIND), False, lg))
+        bxs.append(box(R, len(R), sum(x['winner'] == 'T' for x in R), str(rot), sf, False, True, lg))
+        rows_html.append('<div class="row">' + ''.join(bxs) + '</div>')
+    oth = ''
+    if others:
+        oth = f"{lg['other']}: " + ', '.join(f"{c} {sum(x['call']==c for x in S)}" for c in others)
+    name = roster.get(a.setter, {}).get('name', '')
+    css = """
+@page{size:A4 landscape;margin:8mm}
+body{font-family:Inter,Arial,sans-serif;color:#111;margin:0;font-size:8pt}
+.page{page-break-after:always}.page:last-child{page-break-after:auto}
+.title{font-weight:800;font-size:12pt;line-height:1.25;border-bottom:2.5px solid #26215C;padding-bottom:1.5mm;margin-bottom:3mm}
+.title small{font-weight:400;font-size:8.5pt;color:#444}
+.row{display:flex;gap:2.2mm;margin-bottom:4mm}
+.bx{flex:1;min-width:0;border:1px solid #bbb;border-radius:2mm;overflow:hidden}
+.bx.tot{order:-1;flex:1.2;border:1.6px solid #26215C;margin-right:2mm}
+.bx.empty{opacity:.35}
+.hd{display:flex;justify-content:space-between;align-items:baseline;background:#eeedf6;padding:.8mm 1.6mm}
+.tot .hd{background:#26215C;color:#fff}
+.hd b{font-size:10.5pt}.hd span{font-size:7.4pt}
+table{border-collapse:separate;border-spacing:.6mm;width:100%;table-layout:fixed}
+td{text-align:center;height:21mm;border-radius:1mm;padding:0;line-height:1.08}
+tr.bk td{height:17mm}
+td b{display:block;font-size:11pt;margin-bottom:.4mm}tr.bk td b{font-size:9.5pt}
+td i{display:block;font-style:normal;font-size:6.8pt;color:#222;white-space:nowrap}
+td i.pos{color:#0a7a2a;font-weight:700}td i.neg{color:#c0121b;font-weight:700}
+td.few{border:1px solid #ccc}td.off{background:#f4f4f4}td.nil{color:#bbb;font-size:9pt}
+tr.ln td{height:3.5mm;font-size:6.8pt;color:#666;background:none}
+.leg{font-size:7pt;color:#444;margin-top:1mm;line-height:1.35}
+"""
+    head = (f'<div class="title">{html.escape(a.title)}<br>{a.setter} {html.escape(name)} '
+            f'<small>· {lg["head"]} {lg["after"][a.quality]} · {html.escape(a.sub)}</small></div>')
+    foot = f'<div class="leg">{lg["legend"]}' + (f'<br>{oth}' if oth else '') + '</div>'
+    pages = [rows_html[:3], rows_html[3:]]
+    body = ''.join(f'<div class="page">{head}{"".join(p)}{foot}</div>' for p in pages)
+    doc = f'<!DOCTYPE html><html><head><meta charset="utf-8"><style>{css}</style></head><body>{body}</body></html>'
+    hp = os.path.splitext(a.out)[0] + '.html'
+    open(hp, 'w').write(doc)
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(); pg.goto('file://' + os.path.abspath(hp))
+        pg.pdf(path=a.out, format='A4', landscape=True, print_background=True, prefer_css_page_size=True); b.close()
+    print('ok', a.out, len(S), 'attacchi', 'altre:', oth)
+
+if __name__ == '__main__':
+    main()
+</script>
+<script id="src_s2b_sestetto" type="text/plain">"""
+s2b_sestetto.py - collegamento tra l'app e distribuzione_sestetto.py ORIGINALE (fase 3b).
+s2b_sestetto.py - glue between the app and the ORIGINAL distribuzione_sestetto.py (phase 3b).
+
+Nessun calcolo qui: si lancia main() dello script con gli argomenti della schermata e si legge l'HTML che scrive.
+playwright (che fa il PDF e nel browser non c'è) è sostituito, solo durante la chiamata, da un modulo che si ferma
+prima del PDF: tutto il resto di main() gira così com'è.
+No calculation here: the script's main() runs with the screen's arguments and the HTML it writes is read back.
+playwright (PDF only, not available in the browser) is replaced, only during the call, by a module that stops before the PDF.
+"""
+import os, sys, json, types, shutil, contextlib, io, re
+import distribuzione_sestetto as DS
+
+NONE = '__nessuna__'   # colonna che non esiste: tutte le chiamate vanno in "Altre chiamate" / a column that never exists
+
+class _Stop(Exception):
+    pass
+
+class _NoPdf:
+    def __enter__(self): raise _Stop()
+    def __exit__(self, *a): return False
+
+def _folder(files, name='sestetto'):
+    """i DVW scelti, nell'ordine dato (come i file in ordine di nome dello script) / chosen DVW, in the given order"""
+    d = '/tmp/' + name
+    shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    for i, p in enumerate(files):
+        shutil.copy(p, os.path.join(d, f'{i:03d}.dvw'))
+    return d
+
+def _run(files, team, us, setter, title, sub, lang, quality, calls):
+    d = _folder(files)
+    out = '/tmp/sestetto_out/s.pdf'; os.makedirs(os.path.dirname(out), exist_ok=True)
+    argv = ['distribuzione_sestetto.py', '--dvw', d, '--team', team, '--us', us, '--setter', str(int(setter)),
+            '--title', title, '--sub', sub, '--lang', lang, '--out', out, '--quality', quality, '--calls', calls]
+    pw = types.ModuleType('playwright'); api = types.ModuleType('playwright.sync_api')
+    api.sync_playwright = lambda: _NoPdf()
+    saved = {k: sys.modules.get(k) for k in ('playwright', 'playwright.sync_api')}
+    old = sys.argv
+    sys.modules['playwright'] = pw; sys.modules['playwright.sync_api'] = api; sys.argv = argv
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            DS.main()
+    except _Stop:
+        pass
+    finally:
+        sys.argv = old
+        for k, v in saved.items():
+            if v is None: sys.modules.pop(k, None)
+            else: sys.modules[k] = v
+    with open(os.path.splitext(out)[0] + '.html', encoding='utf-8') as f:
+        return f.read()
+
+def render(files_json, team, us, setter, title, sub, lang, quality, calls):
+    """HTML di distribuzione_sestetto.py, identico a quello da riga di comando / the script's HTML, same as the command line"""
+    return _run(json.loads(files_json), team, us, setter, title, sub, lang, quality, calls)
+
+def counts(files_json, team, us, setter, quality):
+    """quante volte la squadra usa ogni chiamata (con il filtro scelto): dallo script stesso, con una colonna che non
+    esiste tutte le chiamate finiscono in 'Altre chiamate' con il loro numero. / call counts, from the script itself."""
+    doc = _run(json.loads(files_json), team, us, setter, 't', '', 'it', quality, NONE)
+    m = re.search(r'Altre chiamate \(solo nel totale\): ([^<]*)', doc)
+    out = {}
+    if m:
+        for part in m.group(1).split(', '):
+            c, n = part.rsplit(' ', 1); out[c] = int(n)
+    return json.dumps(dict(sorted(out.items(), key=lambda kv: (-kv[1], kv[0]))))
+
+# non sono chiamate del centrale: mai proposte come colonne (restano nel totale e in "Altre chiamate")
+# not middle calls: never proposed as columns (they stay in the total and in "Other calls")
+NOT_CALLS = {'--': 'nessuna chiamata / no call', 'KO': 'palla alta fuori sistema / out-of-system high ball (Lino, 19/12/2026)'}
+
+# chiamate proposte insieme in una colonna (centrale dietro la palleggiatrice), con gli usi sommati
+# calls proposed together in one column (middle behind the setter), uses added up
+MERGE = [('K2', 'KM')]
+
+def propose(counts_json, min_uses=5, max_cols=6):
+    """colonne proposte: chiamate usate almeno 5 volte, per uso, al massimo 6; '--' e KO escluse; K2 e KM in una
+    colonna sola (K2+KM). Regole decise da Lino il 19/12/2026. / proposed columns (rules of 19 Dec 2026)."""
+    c = {k: n for k, n in json.loads(counts_json).items() if k not in NOT_CALLS}
+    for grp in MERGE:
+        have = [k for k in grp if k in c]
+        if len(have) > 1:
+            n = sum(c.pop(k) for k in have); c['+'.join(have)] = n
+    order = sorted(c.items(), key=lambda kv: (-kv[1], kv[0]))
+    return ';'.join([k for k, n in order if n >= min_uses][:max_cols])
+
+def setter_counts(files_json, team, us):
+    """alzate seguite da attacco di ogni palleggiatrice (ruolo P nella rosa), con setter_sets() di dvw_tools.py originale:
+    serve solo a proporre la palleggiatrice principale. / sets followed by an attack for each setter, to propose the main one."""
+    import dvw_tools as T
+    M = [T.parse_file(p, team, us, 1) for p in json.loads(files_json)]
+    roster = {}
+    for m in M:
+        for n, r in m['roster'].items():
+            if r.get('role') == 'P': roster[n] = r.get('name', '')
+    return json.dumps([[n, roster[n], len(T.setter_sets(M, n))] for n in sorted(roster)])
+</script>
 <script>window.S2B_PUBLIC = true;</script>
 <script>window.S2B_MODELS = {"base": {"name": "Modello base / Base model", "it": {"id": "Modello_base_IT", "lang": "it", "title": "Scout2Bench – modello base", "header": "GARA N.? del gg.mm.aaaa", "team": "MODELLO", "matchup": "MATCH-UP: …", "columns": [{"name": "R1", "grid": [1, 2, 3, 4, 5, 6], "players": [["L", 0.2, 0.2, "B"], ["3", 0.5, 0.17, "B"], ["4", 0.8, 0.32, "F"], ["5", 0.55, 0.88, "F"], ["6", 0.93, 0.86, "F"]], "setter": [0.06, 0.12], "paths": [{"points": [[0.9, 0.84], [0.2, 0.8], [0.05, 0.96]], "style": "m"}, {"points": [[0.8, 0.32], [0.93, 0.38], [0.95, 0.96]], "style": "s"}, {"points": [[0.55, 0.86], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": null, "label_side": "r", "groups": [{"x": "l", "dests": [["9", null], ["1", null], ["6", null]], "style": "main", "label": "6"}, {"x": "r", "dests": [["5", null], ["7", null]], "style": "alt", "label": "4"}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["7", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R6", "grid": [4, 1, 2, 5, 6, 3], "players": [["4", 0.18, 0.2, "B"], ["L", 0.5, 0.12, "B"], ["3", 0.82, 0.3, "F"], ["5", 0.12, 0.88, "F"], ["6", 0.5, 0.86, "F"]], "setter": [0.62, 0.55], "paths": [{"points": [[0.5, 0.84], [0.1, 0.8], [0.06, 0.96]], "style": "m"}, {"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "s"}, {"points": [[0.15, 0.86], [0.6, 0.88], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "6", "serve_text": "BATTI Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "6": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["6", null], ["5", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["3", null]], "style": "main", "label": null}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["1", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R5", "grid": [5, 4, 1, 6, 3, 2], "players": [["L", 0.18, 0.18, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.35, "F"], ["6", 0.08, 0.86, "F"], ["2", 0.92, 0.88, "F"]], "setter": [0.95, 0.55], "paths": [{"points": [[0.1, 0.84], [0.05, 0.9], [0.05, 0.96]], "style": "m"}, {"points": [[0.82, 0.35], [0.95, 0.42], [0.95, 0.96]], "style": "s"}, {"points": [[0.9, 0.86], [0.55, 0.9], [0.55, 0.96]], "style": "d"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["5", null], ["6", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["5", null], ["6", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}, {"name": "R4", "grid": [6, 5, 4, 3, 2, 1], "players": [["6", 0.06, 0.08, "B"], ["L", 0.2, 0.2, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.32, "F"], ["2", 0.5, 0.88, "F"]], "setter": [0.92, 0.88], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.08, 0.12], [0.12, 0.3], [0.15, 0.58]], "style": "s"}, {"points": [[0.48, 0.86], [0.3, 0.9], [0.25, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["7", null], ["5", null]], "style": "main", "label": null}]}, {"label": "6 zero", "label_side": "l", "groups": [{"x": "l", "dests": [["6", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["4", null], ["9", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R3", "grid": [3, 6, 5, 2, 1, 4], "players": [["3", 0.18, 0.2, "B"], ["L", 0.5, 0.15, "B"], ["4", 0.82, 0.3, "F"], ["6", 0.3, 0.06, "B"], ["2", 0.1, 0.88, "F"]], "setter": [0.55, 0.9], "paths": [{"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "m"}, {"points": [[0.27, 0.09], [0.12, 0.3], [0.12, 0.58]], "style": "d"}, {"points": [[0.12, 0.86], [0.2, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "5", "serve_text": "BATTI Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "5": "A", "6": "E"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF/K2", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["4", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R2", "grid": [2, 3, 6, 1, 4, 5], "players": [["L", 0.18, 0.18, "B"], ["3", 0.5, 0.15, "B"], ["4", 0.82, 0.32, "F"], ["6", 0.95, 0.06, "B"], ["5", 0.9, 0.88, "F"]], "setter": [0.3, 0.9], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.93, 0.08], [0.3, 0.08], [0.15, 0.58]], "style": "d"}, {"points": [[0.88, 0.86], [0.25, 0.9], [0.12, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, -1, {}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["6", null], ["7", null], ["1", null]], "style": "main", "label": null}]}, {"label": "5 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["5", null]], "style": "main", "label": null}], "setter_x": 0.56}, {"label": "6 zero", "label_side": "l", "groups": [{"x": "l", "dests": [["7", null], ["9", null], ["1", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}], "note_spans": []}, "en": {"id": "Modello_base_EN", "lang": "en", "title": "Scout2Bench – base model", "header": "MATCH ? · DD MON YYYY", "team": "MODEL", "matchup": "MATCH-UP: …", "columns": [{"name": "R1", "grid": [1, 2, 3, 4, 5, 6], "players": [["L", 0.2, 0.2, "B"], ["3", 0.5, 0.17, "B"], ["4", 0.8, 0.32, "F"], ["5", 0.55, 0.88, "F"], ["6", 0.93, 0.86, "F"]], "setter": [0.06, 0.12], "paths": [{"points": [[0.9, 0.84], [0.2, 0.8], [0.05, 0.96]], "style": "m"}, {"points": [[0.8, 0.32], [0.93, 0.38], [0.95, 0.96]], "style": "s"}, {"points": [[0.55, 0.86], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": null, "label_side": "r", "groups": [{"x": "l", "dests": [["9", null], ["1", null], ["6", null]], "style": "main", "label": "6"}, {"x": "r", "dests": [["5", null], ["7", null]], "style": "alt", "label": "4"}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["7", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R6", "grid": [4, 1, 2, 5, 6, 3], "players": [["4", 0.18, 0.2, "B"], ["L", 0.5, 0.12, "B"], ["3", 0.82, 0.3, "F"], ["5", 0.12, 0.88, "F"], ["6", 0.5, 0.86, "F"]], "setter": [0.62, 0.55], "paths": [{"points": [[0.5, 0.84], [0.1, 0.8], [0.06, 0.96]], "style": "m"}, {"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "s"}, {"points": [[0.15, 0.86], [0.6, 0.88], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "6", "serve_text": "SERVE Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "6": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["6", null], ["5", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["3", null]], "style": "main", "label": null}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["1", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R5", "grid": [5, 4, 1, 6, 3, 2], "players": [["L", 0.18, 0.18, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.35, "F"], ["6", 0.08, 0.86, "F"], ["2", 0.92, 0.88, "F"]], "setter": [0.95, 0.55], "paths": [{"points": [[0.1, 0.84], [0.05, 0.9], [0.05, 0.96]], "style": "m"}, {"points": [[0.82, 0.35], [0.95, 0.42], [0.95, 0.96]], "style": "s"}, {"points": [[0.9, 0.86], [0.55, 0.9], [0.55, 0.96]], "style": "d"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["5", null], ["6", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["5", null], ["6", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}, {"name": "R4", "grid": [6, 5, 4, 3, 2, 1], "players": [["6", 0.06, 0.08, "B"], ["L", 0.2, 0.2, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.32, "F"], ["2", 0.5, 0.88, "F"]], "setter": [0.92, 0.88], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.08, 0.12], [0.12, 0.3], [0.15, 0.58]], "style": "s"}, {"points": [[0.48, 0.86], [0.3, 0.9], [0.25, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["7", null], ["5", null]], "style": "main", "label": null}]}, {"label": "6 back-row", "label_side": "l", "groups": [{"x": "l", "dests": [["6", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["4", null], ["9", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R3", "grid": [3, 6, 5, 2, 1, 4], "players": [["3", 0.18, 0.2, "B"], ["L", 0.5, 0.15, "B"], ["4", 0.82, 0.3, "F"], ["6", 0.3, 0.06, "B"], ["2", 0.1, 0.88, "F"]], "setter": [0.55, 0.9], "paths": [{"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "m"}, {"points": [[0.27, 0.09], [0.12, 0.3], [0.12, 0.58]], "style": "d"}, {"points": [[0.12, 0.86], [0.2, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "5", "serve_text": "SERVE Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "5": "A", "6": "E"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF/K2", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["4", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R2", "grid": [2, 3, 6, 1, 4, 5], "players": [["L", 0.18, 0.18, "B"], ["3", 0.5, 0.15, "B"], ["4", 0.82, 0.32, "F"], ["6", 0.95, 0.06, "B"], ["5", 0.9, 0.88, "F"]], "setter": [0.3, 0.9], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.93, 0.08], [0.3, 0.08], [0.15, 0.58]], "style": "d"}, {"points": [[0.88, 0.86], [0.25, 0.9], [0.12, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, -1, {}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["6", null], ["7", null], ["1", null]], "style": "main", "label": null}]}, {"label": "5 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["5", null]], "style": "main", "label": null}], "setter_x": 0.56}, {"label": "6 back-row", "label_side": "l", "groups": [{"x": "l", "dests": [["7", null], ["9", null], ["1", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}], "note_spans": [], "serve_font": 18, "labels": {"their_serve": "THEIR SERVE:", "aria_court": "pass, approaches, our block, serve zone", "aria_mini": "attack directions of"}}}};</script>
 <script>/*
@@ -3046,7 +3335,7 @@ ${extra}
   };
   const t = k => TX[L()][k];
 
-  let py = null, F = null, F3 = null, loading = null;
+  let py = null, F = null, F3 = null, S3 = null, loading = null;
   // ---------- DVW salvati sul dispositivo (IndexedDB) / DVW saved on the device ----------
   // si tengono solo le gare dell'avversario studiato (e le nostre, se richiesto): decisione di Lino del 25/11/2026
   // only the studied opponent's matches are kept (and ours, if asked): Lino's decision of 25 Nov 2026
@@ -3116,10 +3405,10 @@ ${extra}
       if (!window.loadPyodide) await addScript('py/pyodide.js');
       const z = Uint8Array.from(atob(window.PY_STDLIB_B64), ch => ch.charCodeAt(0));
       py = await loadPyodide({ indexURL: new URL('py/', location.href).href, stdLibURL: URL.createObjectURL(new Blob([z], { type: 'application/zip' })) });
-      for (const [n, id] of [['dvw_tools.py', 'src_dvw_tools'], ['matchup_sim.py', 'src_matchup_sim'], ['s2b_fase2.py', 'src_fase2'], ['serve_report.py', 'src_serve_report'], ['game_plan.py', 'src_game_plan'], ['s2b_fase3.py', 'src_fase3']])
+      for (const [n, id] of [['dvw_tools.py', 'src_dvw_tools'], ['matchup_sim.py', 'src_matchup_sim'], ['s2b_fase2.py', 'src_fase2'], ['serve_report.py', 'src_serve_report'], ['game_plan.py', 'src_game_plan'], ['s2b_fase3.py', 'src_fase3'], ['distribuzione_sestetto.py', 'src_sestetto'], ['s2b_sestetto.py', 'src_s2b_sestetto']])
         py.FS.writeFile('/home/pyodide/' + n, document.getElementById(id).textContent);
       py.runPython('import sys; sys.path.insert(0, "/home/pyodide")\nimport s2b_fase2');
-      F = py.pyimport('s2b_fase2'); F3 = py.pyimport('s2b_fase3'); py.FS.mkdir('/dvw');
+      F = py.pyimport('s2b_fase2'); F3 = py.pyimport('s2b_fase3'); S3 = py.pyimport('s2b_sestetto'); py.FS.mkdir('/dvw');
       $('#dvweng').innerHTML = `<span class="ok">${t('ready')}</span> ${((performance.now() - t0) / 1000).toFixed(1)} s`;
       await restore(); update();
     })().catch(e => { loading = null; $('#dvweng').innerHTML = `<span class="bad">${t('fail')}</span>: ${esc(String(e.message || e).slice(0, 160))}`; throw e; });
@@ -3313,7 +3602,7 @@ ${extra}
   }
   // DVW caricati, per il game plan (che li rilegge a ogni disegno) / loaded DVW, for the game plan (re-read at every drawing)
   const files = pred => [...S.matches.values()].filter(pred).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map(m => [m.path, m.name, m.info.sig]);
-  window.S2B_DVW = { show, sheet, engine, state: S, F3: () => F3, files };
+  window.S2B_DVW = { show, sheet, engine, state: S, F3: () => F3, S3: () => S3, files };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -3635,6 +3924,199 @@ ${extra}
     labels();
   }
   window.S2B_GAMEPLAN = { show, preview };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>/*
+ * sestetto.js - Distribuzione sestetto (fase 3b): pagine disegnate da distribuzione_sestetto.py ORIGINALE, scelta di gare,
+ * palleggiatrice, ricezione e chiamate; PDF A4 orizzontale IT/EN. Usa i DVW salvati sul dispositivo.
+ * Setter distribution (phase 3b): pages drawn by the ORIGINAL distribuzione_sestetto.py; choice of matches, setter,
+ * reception and calls; A4 landscape PDF IT/EN. Uses the DVW saved on the device.
+ */
+(function () {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const E = () => window.S2B_EDITOR, D = () => window.S2B_DVW, L = () => (E() && E().lang()) || 'it';
+  const TX = {
+    it: { open: 'Distribuzione sestetto', close: 'Chiudi', it: 'IT', en: 'EN', pdf: 'Scarica PDF', wait: 'Preparo il PDF…', loading: 'Carico il motore e disegno…',
+      nodvw: 'Nessun DVW di questa squadra sul dispositivo: caricali in Menu → Nuovo avversario dai DVW (Aggiungi DVW), poi torna qui.',
+      team: 'Squadra (nome o parte, come nei DVW)', us: 'Noi (parte del nome)', matches: 'Gare', setter: 'Palleggiatrice', other: 'altro n°',
+      quality: 'Ricezione', pos: '# / + (buona)', all: 'tutte', calls: 'Chiamate', callsTxt: 'Colonne (separate da ; — unire con +, es. K2+KM)',
+      callsNote: n => `Tocca una chiamata per metterla o toglierla dalle colonne. Proposta: usate almeno 5 volte, al massimo 6 colonne, senza KO (palla alta fuori sistema), K2 e KM insieme. Le altre restano nel totale. ${n} attacchi.`,
+      propose: 'Torna alla proposta', sets: 'alzate', title: 'Titolo', sub_it: 'Sottotitolo (IT)', sub_en: 'Sottotitolo (EN)', over: 'Attenzione: una pagina supera l\'A4.',
+      many: 'Più di 6 colonne non entrano nella pagina.', nmatch: n => `${n} partite`, none: '—' },
+    en: { open: 'Setter distribution', close: 'Close', it: 'IT', en: 'EN', pdf: 'Download PDF', wait: 'Preparing the PDF…', loading: 'Loading the engine and drawing…',
+      nodvw: 'No DVW of this team on the device: load them in Menu → New opponent from DVW (Add DVW files), then come back.',
+      team: 'Team (name or part, as in the DVW)', us: 'Us (part of name)', matches: 'Matches', setter: 'Setter', other: 'other no.',
+      quality: 'Reception', pos: '# / + (good)', all: 'all', calls: 'Calls', callsTxt: 'Columns (separated by ; — merge with +, e.g. K2+KM)',
+      callsNote: n => `Tap a call to add it to or remove it from the columns. Proposal: used at least 5 times, at most 6 columns, without KO (out-of-system high ball), K2 and KM together. The others stay in the total. ${n} attacks.`,
+      propose: 'Back to the proposal', sets: 'sets', title: 'Title', sub_it: 'Subtitle (IT)', sub_en: 'Subtitle (EN)', over: 'Warning: a page exceeds A4.',
+      many: 'More than 6 columns do not fit the page.', nmatch: n => `${n} matches`, none: '—' }
+  };
+  const t = k => TX[L()][k];
+  let which = 'it', timer = null, cnt = {};
+  const doc = () => E().st.doc;
+  const ymd = i => i.ymd ? `${String(i.ymd[2]).padStart(2, '0')}/${String(i.ymd[1]).padStart(2, '0')}/${i.ymd[0]}` : i.date;
+  const sk = i => i.ymd ? i.ymd[0] * 10000 + i.ymd[1] * 100 + i.ymd[2] : 0;
+  const inName = (k, n) => !!k && String(n).toUpperCase().includes(String(k).toUpperCase());
+
+  // ---------- stato per avversario (doc.sestetto) / per-opponent state ----------
+  function st() {
+    const d = doc();
+    if (!d.sestetto) {
+      const gpc = (d.gameplan && d.gameplan.cfg) || {};
+      d.sestetto = { team: gpc.team || ($('#dvwteam') && $('#dvwteam').value.trim()) || '', us: gpc.us || 'AEL', setter: gpc.setter || '',
+        quality: 'pos', calls: null, off: [], title: '', sub_it: '', sub_en: '' };
+    }
+    return d.sestetto;
+  }
+  function matches() {
+    const s = st(), all = [...D().state.matches.values()].filter(m => inName(s.team, m.info.home) || inName(s.team, m.info.away));
+    return all.sort((a, b) => sk(a.info) - sk(b.info));
+  }
+  const chosen = () => { const off = new Set(st().off); return matches().filter(m => !off.has(m.info.sig)); };
+  // stesso ordine della riga di comando (file in ordine di nome) / same order as the command line (files by name)
+  const files = () => chosen().sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map(m => m.path);
+  let scache = { k: '', v: [] };
+  function setters() {   // [numero, nome, alzate] dalle gare scelte, con setter_sets() di dvw_tools.py / [no., name, sets]
+    const s = st(), fl = files(), k = s.team + '|' + s.us + '|' + fl.join(',');
+    if (scache.k !== k) scache = { k, v: fl.length && S3() ? JSON.parse(S3().setter_counts(JSON.stringify(fl), s.team, s.us)) : [] };
+    return scache.v;
+  }
+  function fullName() {
+    const s = st(), c = new Map();
+    for (const m of chosen()) for (const n of [m.info.home, m.info.away]) if (inName(s.team, n)) c.set(n, (c.get(n) || 0) + 1);
+    const n = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
+    return n ? n[0].replace(/\s*\((W|F)\)\s*$/i, '').toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()) : s.team;
+  }
+  function autoSub(lang) {
+    const ms = chosen(); if (!ms.length) return '';
+    const a = ymd(ms[0].info).slice(0, 5), b = ymd(ms[ms.length - 1].info).slice(0, 5);
+    return `${TX[lang].nmatch(ms.length)} · ${a}–${b}`;
+  }
+
+  // ---------- pannello / panel ----------
+  function panel() {
+    const s = st(), ms = matches(), off = new Set(s.off), h = [];
+    h.push(`<label class="f"><span>${esc(t('team'))}</span><input data-s="team" value="${esc(s.team)}"></label>`);
+    h.push(`<label class="f"><span>${esc(t('us'))}</span><input data-s="us" value="${esc(s.us)}"></label>`);
+    h.push(`<details open><summary>${esc(t('matches'))} (${ms.length - ms.filter(m => off.has(m.info.sig)).length}/${ms.length})</summary>`);
+    h.push(ms.length ? ms.map(m => `<label class="k"><input type="checkbox" data-sig="${esc(m.info.sig)}" ${off.has(m.info.sig) ? '' : 'checked'}> ${esc(ymd(m.info))} · ${esc(m.info.home)} – ${esc(m.info.away)} <span class="muted">${esc(m.info.sets.join(' '))}</span></label>`).join('') : `<p class="muted">${esc(t('nodvw'))}</p>`);
+    h.push('</details>');
+    const ss = setters(), cur = String(s.setter || '');
+    h.push(`<div class="rowp" style="display:flex;gap:8px"><label class="f" style="flex:2"><span>${esc(t('setter'))}</span><select data-s="setter">${ss.map(([n, nm, k]) => `<option value="${n}"${String(n) === cur ? ' selected' : ''}>#${n} ${esc(nm)} · ${k} ${esc(t('sets'))}</option>`).join('') || `<option value="">${t('none')}</option>`}</select></label>` +
+      `<label class="f" style="flex:1"><span>${esc(t('other'))}</span><input data-s="setterx" inputmode="numeric" value="${ss.some(([n]) => String(n) === cur) ? '' : esc(cur)}"></label></div>`);
+    h.push(`<label class="f"><span>${esc(t('quality'))}</span><select data-s="quality"><option value="pos"${s.quality === 'pos' ? ' selected' : ''}>${esc(t('pos'))}</option><option value="all"${s.quality === 'all' ? ' selected' : ''}>${esc(t('all'))}</option></select></label>`);
+    h.push(`<details open><summary>${esc(t('calls'))}</summary><div id="sscalls"></div>`);
+    h.push(`<label class="f"><span>${esc(t('callsTxt'))}</span><input data-s="calls" value="${esc(s.calls || '')}"></label><button data-s="propose" type="button">${esc(t('propose'))}</button></details>`);
+    h.push(`<details><summary>${esc(t('title'))}</summary>`);
+    h.push(`<label class="f"><span>${esc(t('title'))}</span><input data-s="title" value="${esc(s.title || fullName())}"></label>`);
+    h.push(`<label class="f"><span>${esc(t('sub_it'))}</span><input data-s="sub_it" value="${esc(s.sub_it || autoSub('it'))}"></label>`);
+    h.push(`<label class="f"><span>${esc(t('sub_en'))}</span><input data-s="sub_en" value="${esc(s.sub_en || autoSub('en'))}"></label></details>`);
+    $('#sspanel').innerHTML = h.join('');
+    if (!cur && ss.length) { s.setter = [...ss].sort((a, b) => b[2] - a[2] || a[0] - b[0])[0][0]; setTimeout(panel, 0); }   // chi alza di più / the one who sets most
+    chips();
+  }
+  function chips() {
+    const s = st(), used = new Set((s.calls || '').split(';').flatMap(g => g.split('+')).filter(Boolean));
+    const tot = Object.values(cnt).reduce((a, b) => a + b, 0);
+    $('#sscalls').innerHTML = Object.entries(cnt).map(([c, n]) => `<button type="button" class="chip${used.has(c) ? ' on' : ''}${n < 5 ? ' few' : ''}" data-call="${esc(c)}">${esc(c)} <b>${n}</b></button>`).join(' ') +
+      `<p class="muted">${esc(t('callsNote')(tot))}</p>` + ((s.calls || '').split(';').filter(Boolean).length > 6 ? `<p class="bad">${esc(t('many'))}</p>` : '');
+  }
+
+  // ---------- motore / engine ----------
+  const S3 = () => D().S3();
+  async function recount() {
+    const s = st(), fl = files();
+    if (!fl.length || !s.setter) { cnt = {}; return; }
+    cnt = JSON.parse(S3().counts(JSON.stringify(fl), s.team, s.us, +s.setter, s.quality));
+    if (s.calls == null) s.calls = S3().propose(JSON.stringify(cnt));
+  }
+  async function preview() {
+    $('#ssmsg').textContent = t('loading');
+    await D().engine();
+    const s = st(), fl = files();
+    if (!fl.length || !s.setter) { $('#ssmsg').textContent = t('nodvw'); $('#ssframe').srcdoc = ''; if ($('#sscalls')) chips(); return; }
+    try {
+      await recount(); chips(); if ($('[data-s="calls"]')) $('[data-s="calls"]').value = s.calls || '';
+      const title = s.title || fullName(), sub = which === 'en' ? (s.sub_en || autoSub('en')) : (s.sub_it || autoSub('it'));
+      let html = S3().render(JSON.stringify(fl), s.team, s.us, +s.setter, title, sub, which, s.quality, s.calls || '');
+      // anteprima: caratteri dell'app e pagina A4 orizzontale con i margini di @page (8 mm); carattere del body ripetuto su .page,
+      // perché il PDF disegna ogni pagina da sola / preview: app fonts, A4 landscape page; body font repeated on .page (PDF draws each page alone)
+      html = html.replace('</head>', `<style>${E().fontcss()}</style><style>body{background:#e9ebef}.page{width:1123px;height:794px;box-sizing:border-box;padding:30px;background:#fff;margin:0 0 10px;overflow:hidden;font-family:Inter,Arial,sans-serif;font-size:8pt;color:#111}</style></head>`);
+      const fr = $('#ssframe'); fr.srcdoc = html;
+      fr.onload = () => {
+        const pages = [...fr.contentDocument.querySelectorAll('.page')];
+        fr.style.height = (pages.length * 804) + 'px'; fit();
+        const over = pages.some(p => p.scrollHeight > p.clientHeight + 1);
+        $('#ssmsg').textContent = over ? t('over') : '';
+      };
+    } catch (e) { $('#ssmsg').textContent = 'Errore / error: ' + String(e.message || e).split('\n').slice(-2).join(' '); }
+  }
+  function fit() { const box = $('#ssview'), fr = $('#ssframe'), sc = Math.min(1, (box.clientWidth - 4) / 1123); fr.style.transform = `scale(${sc})`; box.style.height = (parseFloat(fr.style.height || 794) * sc) + 'px'; }
+  async function download() {
+    const b = $('#sspdf'); b.disabled = true; b.textContent = t('wait');
+    try {
+      const d = $('#ssframe').contentDocument, css = [...d.querySelectorAll('style')].map(s => s.textContent).join('\n'), R = window.S2B_REPORT, out = [];
+      for (const p of d.querySelectorAll('.page')) out.push(await R.pageJpeg(d, p, css, 1123, 794));
+      const name = (st().title || fullName()).split(/\s+/)[0].replace(/[^\p{L}\p{N}_-]/gu, '') || 'Squadra';
+      await E().download(`${name}_${which === 'en' ? 'setter_distribution_EN' : 'distribuzione_sestetto_IT'}.pdf`, R.pdf(out, 841.89, 595.28), 'application/pdf');
+    } catch (e) { $('#ssmsg').textContent = 'PDF: ' + (e.message || e); }
+    b.disabled = false; b.textContent = t('pdf');
+  }
+
+  // ---------- modifiche / edits ----------
+  function changed(full) { E().save(); clearTimeout(timer); timer = setTimeout(() => { if (full) panel(); preview(); }, 250); }
+  function onField(e) {
+    const el = e.target, s = st();
+    if (el.dataset.sig) { const off = new Set(s.off); if (el.checked) off.delete(el.dataset.sig); else off.add(el.dataset.sig); s.off = [...off]; return changed(true); }
+    const k = el.dataset.s; if (!k) return;
+    const v = el.value.trim();
+    if (k === 'team') { s.team = v; s.off = []; s.calls = null; s.setter = ''; return changed(true); }
+    if (k === 'setterx') { if (v && isNaN(+v)) { el.classList.add('bad'); return; } if (v) s.setter = +v; s.calls = null; el.classList.remove('bad'); return changed(true); }
+    if (k === 'setter') { s.setter = +v; s.calls = null; return changed(true); }
+    if (k === 'quality') { s.quality = v; s.calls = null; return changed(false); }
+    if (k === 'calls') { s.calls = v.split(';').map(x => x.trim()).filter(Boolean).join(';'); return changed(false); }
+    s[k] = v; changed(false);
+  }
+  function onClick(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = st();
+    if (b.dataset.s === 'propose') { s.calls = null; return changed(false); }
+    if (b.dataset.call) {
+      const c = b.dataset.call, groups = (s.calls || '').split(';').filter(Boolean);
+      const i = groups.findIndex(g => g.split('+').includes(c));
+      if (i >= 0) { const rest = groups[i].split('+').filter(x => x !== c); if (rest.length) groups[i] = rest.join('+'); else groups.splice(i, 1); }
+      else groups.push(c);
+      s.calls = groups.join(';'); changed(false);
+    }
+  }
+
+  // ---------- finestra / window ----------
+  async function show(on) {
+    $('#ssov').classList.toggle('open', on); document.body.classList.toggle('ovopen', on);
+    if (!on) return;
+    labels(); $('#sspanel').innerHTML = `<p class="muted">${esc(t('loading'))}</p>`;
+    try { await D().engine(); } catch (e) { return; }
+    panel(); preview();
+  }
+  function labels() {
+    $('#ssbtn').textContent = t('open');
+    $$('#ssov [data-s2]').forEach(el => { el.textContent = t(el.dataset.s2); });
+    $$('#ssov [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === which));
+  }
+  function init() {
+    $('#ssbtn').onclick = () => { $('#menu').open = false; show(true); };
+    $('#ssclose').onclick = () => show(false);
+    $$('#ssov [data-v]').forEach(b => b.onclick = () => { which = b.dataset.v; labels(); preview(); });
+    $('#sspdf').onclick = download;
+    $('#sspanel').addEventListener('change', onField);
+    $('#sspanel').addEventListener('click', onClick);
+    window.addEventListener('resize', fit);
+    $('#lang').addEventListener('change', () => { labels(); if ($('#ssov').classList.contains('open')) panel(); });
+    labels();
+  }
+  window.S2B_SESTETTO = { show, preview, state: st };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
