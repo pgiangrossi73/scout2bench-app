@@ -122,6 +122,30 @@ body.ovopen { overflow: hidden }
 #ssview { overflow: hidden; position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px }
 #ssframe { width: 1123px; border: 0; transform-origin: top left; display: block; background: #e9ebef }
 @media (max-width: 860px) { #ssov .cols { grid-template-columns: minmax(0, 1fr) } #ssview { order: -1 } }
+#ckov { position: fixed; inset: 0; z-index: 25; background: var(--bg); overflow: auto; padding: 0 14px 14px }
+#ckov:not(.open) { display: none }
+#ckov .bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: var(--bg) }
+#ckov .bar button.on { background: var(--navy); color: #fff }
+#ckov .cols { display: grid; grid-template-columns: minmax(300px, 460px) minmax(0, 1fr); gap: 14px; align-items: start }
+#ckpanel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px }
+#ckpanel details { border-top: 1px solid var(--line); padding: 6px 0 } #ckpanel summary { font-weight: 700; cursor: pointer; min-height: 32px }
+#ckpanel label.f { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #4b5260; margin: 6px 0 }
+#ckpanel label.k { display: flex; gap: 8px; align-items: center; font-size: 13.5px; margin: 6px 0; min-height: 32px }
+#ckpanel input:not([type=checkbox]), #ckpanel select { width: 100%; font-size: 16px }
+#ckpanel textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; border-radius: 8px; border: 1px solid #b9bfca; padding: 6px 8px }
+#ckpanel input.bad { border-color: #c62828; background: #fdecec }
+#ckpanel .muted { color: #6b7280; font-size: 12.5px } #ckpanel button.main { width: 100%; margin-top: 6px }
+#ckpanel .fmt { display: flex; gap: 6px; margin-bottom: 6px } #ckpanel .fmt .do { color: #0a7a2a; font-weight: 700 } #ckpanel .fmt .no { color: #c0121b; font-weight: 700 }
+#ckpanel .facts { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px }
+#ckpanel .fact { text-align: left; font-size: 13px; min-height: 34px; padding: 4px 8px; border-radius: 8px; background: #f4f3fb; border-color: #d6d3ee }
+#ckpanel .tw { overflow-x: auto } #ckpanel table.ed { border-collapse: collapse; font-size: 12px }
+#ckpanel table.ed td, #ckpanel table.ed th { border: 1px solid var(--line); padding: 2px; min-width: 92px; vertical-align: top }
+#ckpanel table.ed input { font-size: 13px; padding: 4px } #ckpanel table.ed select { font-size: 12px; padding: 2px; margin-top: 2px }
+#ckview { overflow: hidden; position: relative; background: #fff; border: 1px solid var(--line); border-radius: 12px }
+#ckframe { width: 794px; border: 0; transform-origin: top left; display: block; background: #e9ebef }
+@media (max-width: 860px) { #ckov .cols { grid-template-columns: minmax(0, 1fr) } #ckview { order: -1 } }
+#dvwupd h3 { margin: 10px 0 4px; font-size: 16px } #dvwupd h4 { margin: 8px 0 2px; font-size: 14px; color: #4b5260 }
+#dvwupd label.k { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 6px 0; min-height: 30px } #dvwupd .warn { color: #b45309; font-size: 13.5px } #dvwupd .ok { color: #0a7a2a } #dvwupd .row { margin-top: 8px }
 @media (max-width: 860px) { #gpov .cols { grid-template-columns: minmax(0, 1fr) } #gpview { order: -1 } }
 @media (max-width: 860px) { #srov .cols { grid-template-columns: minmax(0, 1fr) } #srview { order: -1 } }
 main > section { min-width: 0 }
@@ -218,6 +242,7 @@ input.bad { border-color: #c62828; background: #fdecec }
       <button id="srbtn"></button>
       <button id="gpbtn"></button>
       <button id="ssbtn"></button>
+      <button id="ckbtn"></button>
       <hr><input id="oppname"><button id="newopp" data-t="newOpp"></button>
       <hr><button id="reset" data-t="reset"></button><button id="delopp" data-t="delOpp"></button>
     </div>
@@ -276,6 +301,11 @@ input.bad { border-color: #c62828; background: #fdecec }
     <p class="muted" data-d="osrvNote"></p>
     <p class="muted" id="dvwmunote"></p>
     <button id="dvwcreate" class="main" data-d="create" disabled></button>
+    <button id="dvwstudio" class="main" disabled></button>
+    <p class="muted" id="dvwstudionote"></p>
+    <button id="dvwrefresh" disabled></button>
+    <p class="muted" data-d="refreshNote"></p>
+    <div id="dvwupd"></div>
     <p id="dvwmsg"></p>
   </section>
 </div>
@@ -293,6 +323,12 @@ input.bad { border-color: #c62828; background: #fdecec }
   <div class="bar"><button id="ssclose" data-s2="close"></button><button data-v="it" data-s2="it"></button><button data-v="en" data-s2="en"></button>
     <button id="sspdf" data-s2="pdf"></button><span id="ssmsg" class="muted"></span></div>
   <div class="cols"><div id="sspanel"></div><div id="ssview"><iframe id="ssframe" title="distribuzione sestetto"></iframe></div></div>
+</div>
+<div id="ckov" role="dialog" aria-modal="true">
+  <div class="bar"><button id="ckclose" data-k2="close"></button><button data-v="it" data-k2="it"></button><button data-v="en" data-k2="en"></button>
+    <button id="ckpdf" data-k2="pdf"></button><button id="ckjson" data-k2="json"></button><button id="ckimpbtn" data-k2="imp"></button><input id="ckimp" type="file" accept=".json,application/json" multiple hidden>
+    <span id="ckmsg" class="muted"></span></div>
+  <div class="cols"><div id="ckpanel"></div><div id="ckview"><iframe id="ckframe" title="chiave di lettura"></iframe></div></div>
 </div>
 <script id="src_dvw_tools" type="text/plain">#!/usr/bin/env python3
 """
@@ -2210,6 +2246,490 @@ def setter_counts(files_json, team, us):
             if r.get('role') == 'P': roster[n] = r.get('name', '')
     return json.dumps([[n, roster[n], len(T.setter_sets(M, n))] for n in sorted(roster)])
 </script>
+<script id="src_receiver_attack" type="text/plain">#!/usr/bin/env python3
+"""
+receiver_attack.py - la palleggiatrice alza a chi ha appena ricevuto? (STUDIO GARA, AEL Limassol)
+
+Uso:
+  python3 receiver_attack.py CARTELLA_DVW --team LEMESOS --setter 11 [--out ricettori.json]
+
+Per ogni rotazione e per ogni ricevitrice che in quel momento e' in PRIMA LINEA (z2, z3, z4 nella riga DVW):
+  ric n, doppia positivita' (# e +), efficienza di ricezione ((# + +) - (= + /)) / n
+  attacchi totali della giocatrice in quella rotazione (tutte le fasi) e in cambio palla (primo attacco dopo ricezione)
+  servita dopo la PROPRIA ricezione: primo attacco su alzata della palleggiatrice andato a lei / ricezioni sue con primo attacco
+  servita quando ricevono le ALTRE (stessa rotazione, lei in prima linea): confronto = cosa ci si aspetta se la ricezione non conta
+  efficienza d'attacco (# - = - /) / n dopo la propria ricezione e dopo la ricezione delle altre
+  ripartizione per qualita' della propria ricezione: buona (# +) / non buona (! - /)
+Conteggi grezzi, senza pesi: ogni percentuale ha il suo n. Nessuna correzione dei piccoli campioni: sotto 10 casi leggere con cautela.
+"""
+import sys, os, glob, json, argparse
+from collections import defaultdict
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import dvw_tools as T
+
+def pct(a, b): return round(100 * a / b) if b else None
+
+def first_attack(touches, i0):
+    """primo attacco della squadra dopo il tocco i0, finche' la palla resta nel nostro campo; (attacco, alzatrice)"""
+    setter = None
+    for t in touches[i0 + 1:]:
+        if t['team'] != 'T': return None, None
+        if t['skill'] == 'E': setter = t['num']
+        if t['skill'] == 'A': return t, setter
+    return None, None
+
+def analyse(M, setter):
+    S = defaultdict(lambda: dict(rec=0, rpos=0, rneg=0, own_fa=0, own_to_her=0, own_eff=[0, 0, 0], own_pos_fa=0, own_pos_her=0,
+                                 own_bad_fa=0, own_bad_her=0, oth_fa=0, oth_to_her=0, oth_eff=[0, 0, 0], att_all=0, att_so=0))
+    for m in M:
+        for r in m['rallies']:
+            T_ = r['touches']
+            for t in T_:   # attacchi totali per rotazione
+                if t['team'] == 'T' and t['skill'] == 'A': S[(t['rot'], t['num'])]['att_all'] += 1
+            ri = next((i for i, t in enumerate(T_) if t['team'] == 'T' and t['skill'] == 'R'), None)
+            if ri is None: continue
+            rec = T_[ri]; rot = rec['rot']; pos = rec['pos']
+            front = [pos[1], pos[2], pos[3]]   # z2 z3 z4
+            fa, st = first_attack(T_, ri)
+            if fa: S[(rot, fa['num'])]['att_so'] += 1
+            by_setter = fa is not None and (st == setter or (st is None and fa['num'] == setter))
+            for p in front:
+                if p is None or p == setter: continue
+                d = S[(rot, p)]
+                if p == rec['num']:   # ha ricevuto lei
+                    d['rec'] += 1; d['rpos'] += rec['ev'] in '#+'; d['rneg'] += rec['ev'] in '=/'
+                    if by_setter:
+                        d['own_fa'] += 1
+                        good = rec['ev'] in '#+'
+                        d['own_pos_fa' if good else 'own_bad_fa'] += 1
+                        if fa['num'] == p:
+                            d['own_to_her'] += 1; d['own_pos_her' if good else 'own_bad_her'] += 1
+                            d['own_eff'][0] += 1; d['own_eff'][1] += fa['ev'] == '#'; d['own_eff'][2] += fa['ev'] in '=/'
+                elif by_setter and any(x == rec['num'] for x in [rec['num']]):   # ha ricevuto un'altra, lei in prima linea
+                    d['oth_fa'] += 1
+                    if fa['num'] == p:
+                        d['oth_to_her'] += 1; d['oth_eff'][0] += 1; d['oth_eff'][1] += fa['ev'] == '#'; d['oth_eff'][2] += fa['ev'] in '=/'
+    return S
+
+def eff(e): return pct(e[1] - e[2], e[0])
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('folder'); ap.add_argument('--team', required=True); ap.add_argument('--setter', type=int, required=True)
+    ap.add_argument('--us', default='AEL'); ap.add_argument('--min-rec', type=int, default=5); ap.add_argument('--out', default='ricettori.json')
+    a = ap.parse_args()
+    M = [T.parse_file(p, a.team, a.us, 1.0) for p in sorted(glob.glob(os.path.join(a.folder, '*.dvw')))]
+    names = {}
+    for m in M: names.update({k: v['name'] for k, v in m['roster'].items()})
+    S = analyse(M, a.setter)
+    out = []
+    print(f'{len(M)} partite, palleggiatrice #{a.setter}. Solo ricevitrici in prima linea con almeno {a.min_rec} ricezioni.')
+    for rot in T.ROTS:
+        rows = sorted(((k[1], v) for k, v in S.items() if k[0] == rot and v['rec'] >= a.min_rec), key=lambda x: -x[1]['rec'])
+        if not rows: continue
+        print(f'\nP{rot}')
+        for num, d in rows:
+            r = dict(rot=rot, num=num, name=names.get(num, '?'), rec=d['rec'], ric_pos=pct(d['rpos'], d['rec']),
+                     ric_eff=pct(d['rpos'] - d['rneg'], d['rec']), att_all=d['att_all'], att_so=d['att_so'],
+                     own=f"{d['own_to_her']}/{d['own_fa']}", own_pct=pct(d['own_to_her'], d['own_fa']),
+                     own_good=f"{d['own_pos_her']}/{d['own_pos_fa']}", own_bad=f"{d['own_bad_her']}/{d['own_bad_fa']}",
+                     oth=f"{d['oth_to_her']}/{d['oth_fa']}", oth_pct=pct(d['oth_to_her'], d['oth_fa']),
+                     att_eff_own=eff(d['own_eff']), att_eff_oth=eff(d['oth_eff']))
+            out.append(r)
+            print(f"  #{num} {r['name']}: ric {r['rec']} · doppia pos {r['ric_pos']}% · eff ric {r['ric_eff']}% | attacchi tot {r['att_all']}, in c.palla {r['att_so']} | "
+                  f"dopo SUA ric {r['own']} = {r['own_pct']}% (buona {r['own_good']}, non buona {r['own_bad']}) | quando ricevono ALTRE {r['oth']} = {r['oth_pct']}% | "
+                  f"eff att dopo sua ric {r['att_eff_own']}% · dopo altre {r['att_eff_oth']}%")
+    json.dump(out, open(a.out, 'w'), ensure_ascii=False, indent=1)
+
+if __name__ == '__main__':
+    main()
+</script>
+<script id="src_chiave_lettura" type="text/plain">#!/usr/bin/env python3
+"""Chiave di lettura avversario (workflow schematico) -> HTML + PDF A4, IT/EN.
+Uso: python3 chiave_lettura.py config.json --out cartella
+"""
+import json, sys, os, argparse, asyncio
+
+CSS = """
+@page { size: A4; margin: 7mm; }
+* { box-sizing: border-box; }
+body { font-family: 'Helvetica Neue', Arial, sans-serif; color:#111; font-size:9.5pt; margin:0; }
+.head { display:flex; justify-content:space-between; align-items:flex-end; border-bottom:3px solid #111; padding-bottom:4px; margin-bottom:8px; }
+.head h1 { font-size:15pt; white-space:nowrap; margin:0; letter-spacing:.5px; }
+.head .sub { font-size:9.5pt; color:#444; text-align:right; }
+.key { background:#111; color:#fff; padding:6px 10px; border-radius:6px; font-size:11.5pt; font-weight:700; margin-bottom:8px; }
+.key span { color:#7CFC9A; }
+.step { display:flex; border:2px solid #111; border-radius:7px; overflow:hidden; }
+.num { background:#111; color:#fff; width:34px; display:flex; align-items:center; justify-content:center; font-size:17pt; font-weight:800; flex:none; }
+.body { padding:4px 9px; flex:1; }
+.body h2 { margin:0 0 2px 0; font-size:11pt; text-transform:uppercase; }
+.body ul { margin:0; padding-left:16px; }
+.body li { margin:1px 0; }
+.arrow { text-align:center; font-size:12pt; line-height:12px; margin:0 0 1px; color:#111; }
+.do { color:#0a7a2a; font-weight:700; }
+.no { color:#c0121b; font-weight:700; }
+table { border-collapse:collapse; width:100%; font-size:9pt; margin-top:3px; }
+th, td { border:1px solid #999; padding:2px 4px; text-align:center; vertical-align:middle; }
+th { background:#eee; }
+td.t { background:#c9f2d3; font-weight:700; }
+td.e { background:#f8d0d3; }
+td.w { background:#111; color:#fff; font-weight:800; }
+.row2 { display:flex; gap:8px; }
+.row2 > div { flex:1; }
+.foot { margin-top:4px; font-size:7.8pt; color:#555; border-top:1px solid #aaa; padding-top:3px; }
+.pill { display:inline-block; border:1.5px solid #111; border-radius:10px; padding:0 6px; font-weight:700; margin-right:3px; }
+"""
+
+def li(items): return '<ul>' + ''.join(f'<li>{x}</li>' for x in items) + '</ul>'
+
+def build(c):
+    L = c['labels']
+    h = [f"<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>"]
+    h.append(f"<div class='head'><h1>{c['title']}</h1><div class='sub'>{c['subtitle']}</div></div>")
+    h.append(f"<div class='key'>{c['key']}</div>")
+    for i, s in enumerate(c['steps'], 1):
+        if i > 1: h.append("<div class='arrow'>&#9660;</div>")
+        inner = li(s.get('points', []))
+        if s.get('table'):
+            t = s['table']
+            inner += '<table><tr>' + ''.join(f'<th>{x}</th>' for x in t['head']) + '</tr>'
+            for r in t['rows']:
+                inner += '<tr>' + ''.join(
+                    f"<td class='{cl}'>{v}</td>" for v, cl in
+                    zip(r['cells'], r.get('cls', [''] * len(r['cells'])))) + '</tr>'
+            inner += '</table>'
+        h.append(f"<div class='step'><div class='num'>{i}</div><div class='body'><h2>{s['title']}</h2>{inner}</div></div>")
+    h.append(f"<div class='foot'>{c['foot']}</div></body></html>")
+    return '\n'.join(h)
+
+async def pdf(html_path, pdf_path):
+    from playwright.async_api import async_playwright
+    async with async_playwright() as p:
+        b = await p.chromium.launch(); pg = await b.new_page()
+        await pg.goto('file://' + os.path.abspath(html_path))
+        await pg.pdf(path=pdf_path, format='A4', print_background=True, prefer_css_page_size=True)
+        await pg.screenshot(path=pdf_path.replace('.pdf', '.png'), full_page=True)
+        await b.close()
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('config'); ap.add_argument('--out', default='.')
+    a = ap.parse_args(); c = json.load(open(a.config))
+    os.makedirs(a.out, exist_ok=True)
+    base = os.path.join(a.out, c['filename'])
+    open(base + '.html', 'w').write(build(c))
+    asyncio.run(pdf(base + '.html', base + '.pdf'))
+    print(base + '.pdf')
+</script>
+<script id="src_chiave_dati" type="text/plain">"""
+chiave_dati.py - FUNZIONI NUOVE per la chiave di lettura (fase 3b, decisione di Lino del 19/12/2026): somme che nessuno
+script originale calcola. Usano solo le funzioni di lettura di dvw_tools.py e receiver_attack.py, che non cambiano.
+chiave_dati.py - NEW functions for the reading key (phase 3b): sums no original script computes. They only use the
+reading functions of dvw_tools.py and receiver_attack.py, which are unchanged.
+
+  summary(M)            "Chi sono": risultati, cambio palla, break, ricezione positiva, ace subiti, errori al servizio,
+                        attaccanti (quota ed efficienza). Ogni gara conta 1 (come nella chiave Olympiada approvata).
+  outsides(S, roster)   bande dopo la propria ricezione (domanda di Lino del 19/12/2026): somma delle rotazioni in prima
+                        linea di receiver_attack.analyse(): quanto la palleggiatrice la serve (z per due proporzioni) e
+                        quanto rende il suo attacco (efficienza, z) dopo la sua ricezione e quando ricevono le altre.
+Ogni numero esce con il suo n; few = meno di 10 casi.
+"""
+import math
+from collections import Counter, defaultdict
+import dvw_tools as T
+
+FEW = 10   # sotto 10 casi: "pochi dati" (Lino, 19/12/2026) / below 10 cases: "few data"
+
+def pct(a, b): return round(100 * a / b) if b else None
+
+def num(a, b):
+    """percentuale con n e segnale dei campioni piccoli / percentage with n and small-sample flag"""
+    return dict(p=pct(a, b), k=a, n=b, few=b < FEW)
+
+def result(path, team_key):
+    """set vinti e persi dalla squadra in una gara, dalla sezione [3SET] / sets won and lost, from [3SET]"""
+    sec = T.sections(T.read(path)); teams = [x.split(';')[1].strip() for x in sec['[3TEAMS]'][:2]]
+    home = team_key.upper() in teams[0].upper()
+    won = lost = 0
+    for s in sec.get('[3SET]', []):
+        f = s.split(';')
+        if not s.startswith('True') or len(f) < 5 or '-' not in f[4]: continue
+        h, v = (int(x) for x in f[4].replace(' ', '').split('-'))
+        us_, them = (h, v) if home else (v, h)
+        won += us_ > them; lost += us_ < them
+    return dict(opp=teams[1] if home else teams[0], won=won, lost=lost)
+
+def summary(M, paths, team_key):
+    """M = parse_file(..., weight=1) per ogni gara / one parse per match, weight 1"""
+    R = T.reception(M); SV = T.serves(M)
+    inp = [r for r in R if not r['serr']]
+    res = [result(p, team_key) for p in paths]
+    A = [t for m in M for r in m['rallies'] for t in r['touches'] if t['team'] == 'T' and t['skill'] == 'A']
+    names = {}
+    for m in M: names.update({k: v['name'] for k, v in m['roster'].items()})
+    roles = {}
+    for m in M: roles.update({k: v['role'] for k, v in m['roster'].items()})
+    c = Counter(t['num'] for t in A)
+    att = []
+    for n_, k in c.most_common():
+        rows = [t for t in A if t['num'] == n_]
+        e = sum(t['ev'] == '#' for t in rows) - sum(t['ev'] in '=/' for t in rows)
+        att.append(dict(num=n_, name=names.get(n_, '?'), role=roles.get(n_, '?'), share=num(k, len(A)), eff=dict(p=pct(e, k), n=k, few=k < FEW)))
+    return dict(
+        matches=res, won=sum(r['won'] > r['lost'] for r in res), played=len(res),
+        so=num(sum(r['won'] for r in R), len(R)),                       # tutte le loro ricezioni (anche nostri errori al servizio)
+        brk=num(sum(s['won'] for s in SV), len(SV)),                    # break sulla loro battuta
+        rec_pos=num(sum(r['rq'] in ('#', '+') for r in inp), len(inp)),  # ricezione positiva (# +) sulle battute in campo
+        aces_conceded=num(sum(r['rq'] == '=' for r in inp), len(inp)),   # ace subiti sulle battute in campo
+        serve_err=num(sum(s['ev'] == '=' for s in SV), len(SV)),         # loro errori al servizio
+        attack=att)
+
+def z2(k1, n1, k2, n2):
+    """z per la differenza tra due proporzioni (varianza raggruppata) / two-proportion z (pooled)"""
+    if not n1 or not n2: return None
+    p = (k1 + k2) / (n1 + n2)
+    se = math.sqrt(p * (1 - p) * (1 / n1 + 1 / n2))
+    return round((k1 / n1 - k2 / n2) / se, 2) if se else None
+
+def z_eff(e1, e2):
+    """z per la differenza di efficienza d'attacco: ogni attacco vale +1 (punto), -1 (errore o murata), 0; e = [n, punti,
+    errori+murate] come in receiver_attack.py / z for the difference in attack efficiency (each attack +1, -1 or 0)"""
+    def mv(e):
+        n, k, b = e
+        if not n: return None
+        m = (k - b) / n
+        return m, (k + b) / n - m * m, n
+    a, c = mv(e1), mv(e2)
+    if not a or not c: return None
+    se = math.sqrt(a[1] / a[2] + c[1] / c[2])
+    return round((a[0] - c[0]) / se, 2) if se else None
+
+def eff(e):
+    """efficienza (punti - errori - murate) / attacchi con n / efficiency with n"""
+    n, k, b = e
+    return dict(p=pct(k - b, n), n=n, few=n < FEW)
+
+def outsides(S, roster, min_rec=5):
+    """Domanda di Lino (19/12/2026): una ricevitrice-attaccante in prima linea attacca peggio dopo la SUA ricezione?
+    E la palleggiatrice la serve di meno? Somma, per ogni ricevitrice, delle rotazioni in cui è in prima linea
+    (receiver_attack.analyse, almeno min_rec ricezioni nella rotazione, come lo script):
+      own / others: palloni alzati a lei dopo la sua ricezione / quando ricevono le altre (z per due proporzioni)
+      eff_own / eff_others: efficienza dei suoi attacchi nei due casi (z_eff)
+    Lino's question: does a front-row passer-hitter attack worse after her OWN pass, and does the setter set her less?"""
+    acc = defaultdict(lambda: dict(rots=[], own=0, own_n=0, oth=0, oth_n=0, rec=0, eo=[0, 0, 0], et=[0, 0, 0]))
+    for (rot, n_), d in S.items():
+        if d['rec'] < min_rec: continue
+        a = acc[n_]; a['rots'].append(rot); a['rec'] += d['rec']
+        a['own'] += d['own_to_her']; a['own_n'] += d['own_fa']; a['oth'] += d['oth_to_her']; a['oth_n'] += d['oth_fa']
+        for i in range(3): a['eo'][i] += d['own_eff'][i]; a['et'][i] += d['oth_eff'][i]
+    out = []
+    for n_, a in acc.items():
+        out.append(dict(num=n_, name=roster.get(n_, '?'), rots=sorted(a['rots'], key=T.ROTS.index), rec=a['rec'],
+                        own=num(a['own'], a['own_n']), others=num(a['oth'], a['oth_n']), z=z2(a['own'], a['own_n'], a['oth'], a['oth_n']),
+                        eff_own=eff(a['eo']), eff_others=eff(a['et']), z_eff=z_eff(a['eo'], a['et'])))
+    return sorted(out, key=lambda x: -x['rec'])
+</script>
+<script id="src_s2b_chiave" type="text/plain">"""
+s2b_chiave.py - collegamento tra l'app e la chiave di lettura (fase 3b).
+s2b_chiave.py - glue between the app and the reading key (phase 3b).
+
+  render(cfg)   pagina disegnata da build() di chiave_lettura.py ORIGINALE / page drawn by the ORIGINAL build()
+  numbers(...)  numeri dai DVW: funzioni originali di dvw_tools.py e receiver_attack.py (nessun calcolo nuovo) e
+                funzioni nuove di chiave_dati.py ("Chi sono", bande dopo la propria ricezione)
+  draft(...)    bozza IT/EN: tabella per rotazione compilata, testi vuoti da scrivere (Lino)
+Regole delle proposte (da controllare, si cambiano nell'app): BATTI = zona tra 5, 6, 1 con cambio palla più basso e
+almeno 5 battute (come il foglio panchina); Altern. = la seconda; EVITA = la più alta se almeno 5 punti sopra la
+rotazione; cambio palla della rotazione verde fino al 50%, rosso dal 60%; loro battitrice: errori dal 15%, break dal 50%,
+ace dal 9%, altrimenti break. "*" = meno di 10 casi.
+"""
+import json, io, contextlib, os
+from collections import Counter
+import dvw_tools as T
+import receiver_attack as RA
+import chiave_lettura as CL
+import chiave_dati as CD
+
+FEW = CD.FEW
+L = {
+ 'it': dict(title='CHIAVE DI LETTURA', rot='Rot.', so='Loro c. palla (n)', go='BATTI', alt='Altern.', avoid='EVITA', good='Ricezione buona → chi attacca',
+            srv='Loro battitrice', mid='centrale', mids='centrali', lib='libero', key='PIANO: ',
+            steps=['Chi sono', 'Nostra battuta → per rotazione', 'Muro e difesa', 'Lettura della palleggiatrice #{s}', 'Bande dopo la propria ricezione', 'Partenza e loro battuta'],
+            foot='Fonte: {n} gare dal {d0} al {d1} · tabella con le gare contro {us} ×{w}, "Chi sono" senza peso · (n) = casi, * = meno di 10 · celle da 10–30 casi ±15 punti.',
+            won='{w} vinte su {n}', wl='{a}-{b} con {o}', sum='Cambio palla <b>{so}%</b> ({son}) · break <b>{br}%</b> ({brn}) · ricezione positiva <b>{rp}%</b> ({rpn}) · ace subiti <b>{ac}%</b> · errori al servizio <b>{se}%</b>',
+            att='#{num} {name}: {sh}% dei palloni ({n}), eff. {eff}%', midq='Centrale con ricezione buona {a}% ({an}) · media {b}% ({bn}) · scarsa {c}% ({cn}) · contrattacco {d}% ({dn}) · freeball {e}% ({en})',
+            trans='R{r} transizione e freeball ({n}): {who}', rep='{g}: ripete {o}% (atteso {e}%, z {z}, n {n})',
+            rep_g={'dopo punto': 'dopo un punto', 'dopo attacco in gioco': 'dopo un attacco rimasto in gioco', 'stessa azione': 'nella stessa azione', 'dopo errore/murata': 'dopo errore o murata'},
+            out='#{num} {name} in prima linea ({rots}): dopo la sua ricezione servita {a}% ({ak} su {an}) contro {b}% ({bk} su {bn}) quando ricevono le altre, z {z}',
+            oute='#{num} {name}: efficienza d\'attacco dopo la sua ricezione {a}% ({an}) contro {b}% ({bn}) quando ricevono le altre, z {z}',
+            starts='Partenze: {s}', start1='R{r} {w} {k}', recv='in ricezione', serve='in battuta',
+            server='#{num} {name} (R{r}): {t} · arrivo {ends} · ace {ace}% · err {err}% · break {bp}% ({n})',
+            zone='R{r} Z{z}: loro cambio palla {so}% ({n}), riceve {who}', sub='{us} · Gara ? · gg.mm.aaaa · {n} gare'),
+ 'en': dict(title='GAME KEY', rot='Rot.', so='Their side-out (n)', go='SERVE', alt='Altern.', avoid='AVOID', good='Good pass → who attacks',
+            srv='Their server', mid='middle', mids='middles', lib='libero', key='PLAN: ',
+            steps=['Who they are', 'Our serve → by rotation', 'Block and defence', 'Reading setter #{s}', 'Outsides after their own pass', 'Start and their serve'],
+            foot='Source: {n} matches from {d0} to {d1} · table with matches against {us} ×{w}, "Who they are" unweighted · (n) = cases, * = fewer than 10 · cells of 10–30 cases ±15 points.',
+            won='{w} won out of {n}', wl='{a}-{b} vs {o}', sum='Side-out <b>{so}%</b> ({son}) · break <b>{br}%</b> ({brn}) · positive pass <b>{rp}%</b> ({rpn}) · aces conceded <b>{ac}%</b> · serve errors <b>{se}%</b>',
+            att='#{num} {name}: {sh}% of balls ({n}), eff. {eff}%', midq='Middle on good pass {a}% ({an}) · medium {b}% ({bn}) · poor {c}% ({cn}) · counter-attack {d}% ({dn}) · freeball {e}% ({en})',
+            trans='R{r} transition and freeball ({n}): {who}', rep='{g}: repeats {o}% (expected {e}%, z {z}, n {n})',
+            rep_g={'dopo punto': 'after a point', 'dopo attacco in gioco': 'after an attack kept in play', 'stessa azione': 'in the same rally', 'dopo errore/murata': 'after an error or block'},
+            out='#{num} {name} front row ({rots}): after her own pass set {a}% ({ak} of {an}) vs {b}% ({bk} of {bn}) when others pass, z {z}',
+            oute='#{num} {name}: attack efficiency after her own pass {a}% ({an}) vs {b}% ({bn}) when others pass, z {z}',
+            starts='Starts: {s}', start1='R{r} {w} {k}', recv='receiving', serve='serving',
+            server='#{num} {name} (R{r}): {t} · lands {ends} · ace {ace}% · err {err}% · break {bp}% ({n})',
+            zone='R{r} Z{z}: their side-out {so}% ({n}), passer {who}', sub='{us} · Match ? · DD MON YYYY · {n} matches'),
+}
+
+def render(cfg_json):
+    """HTML di chiave_lettura.build() originale / the original build()'s HTML"""
+    return CL.build(json.loads(cfg_json))
+
+def _P(*x): pass
+
+def numbers(files_json, team, us, setter, weight=3.0):
+    """tutti i numeri della chiave, ognuno con n / every number of the key, each with n"""
+    paths = json.loads(files_json); setter = int(setter); weight = float(weight)
+    M = [T.parse_file(p, team, us, weight) for p in paths]       # tabella: come dvw_tools.py (gare con noi ×weight)
+    M1 = [T.parse_file(p, team, us, 1.0) for p in paths]         # "Chi sono" e bande: ogni gara 1 (come receiver_attack.py)
+    roster, roles = {}, {}
+    for m in M:
+        roster.update({k: v['name'] for k, v in m['roster'].items()}); roles.update({k: v['role'] for k, v in m['roster'].items()})
+    S = T.setter_sets(M, setter)
+    sr = T.setter_report(S, _P); rep = T.repetition_report(S, _P)
+    R = T.reception(M); rr = T.reception_report(R, _P, None)
+    inp = [r for r in R if not r['serr']]
+    for rot in rr:
+        rr[rot]['n'] = T.agg([r for r in inp if r['rot'] == rot])['n']   # n della rotazione / rotation n (agg() originale)
+        for z, v in rr[rot]['zones'].items():   # chi riceve per NUMERO (due giocatrici possono avere lo stesso cognome) / by number
+            v['nums'] = [k for k, _ in Counter(r['rnum'] for r in inp if r['rot'] == rot and r['ez'] == z and r['rnum'] is not None).most_common(2)]
+    SV = T.serves(M); sv = T.serve_report(SV, _P)
+    sv_rot = {rot: Counter(s['num'] for s in SV if s['rot'] == rot).most_common(1) for rot in T.ROTS}
+    with contextlib.redirect_stdout(io.StringIO()): st = T.starts(M, _P)
+    outs = CD.outsides(RA.analyse(M1, setter), roster)
+    summ = CD.summary(M1, paths, team)
+    import s2b_fase2 as F2   # date normalizzate come nella scelta delle gare (gg/mm o mm/gg) / dates normalised as in the match list
+    dates = sorted(tuple(i['ymd']) for i in (F2.info(p) for p in paths) if i and i.get('ymd'))
+    return json.dumps(dict(setter=setter, setter_name=roster.get(setter, ''), weight=weight, us=us, n_matches=len(paths),
+                           roster={str(k): v for k, v in roster.items()}, roles={str(k): v for k, v in roles.items()},
+                           rotations={str(k): v for k, v in rr.items()}, setter_rep={str(k): v for k, v in sr['by_rot'].items()},
+                           middle=sr['middle'], middle_n=_middle_n(S), repetitions=rep,
+                           servers={str(k): v for k, v in sv.items()}, server_rot={str(r): (c[0][0] if c else None) for r, c in sv_rot.items()},
+                           starts=st, outsides=outs, summary=summ, dates=dates), ensure_ascii=False, default=str)
+
+def _middle_n(S):
+    """n dei gruppi del 'Centrale per qualità' di setter_report (stessi filtri) / n of the same groups"""
+    f = [('ric buona', lambda x: x['phase'] == 'side' and x['q'] == 'pos'), ('ric media', lambda x: x['phase'] == 'side' and x['q'] == 'med'),
+         ('ric scarsa', lambda x: x['phase'] == 'side' and x['q'] == 'neg'), ('contrattacco', lambda x: x['phase'] == 'trans'), ('freeball', lambda x: x['phase'] == 'free')]
+    return {k: sum(1 for x in S if g(x)) for k, g in f}
+
+# ---------------- bozza / draft ----------------
+def _star(n): return '*' if n is not None and n < FEW else ''
+
+def _who(nums, D, lg):
+    """[10, 7] -> '#10/#7'; il libero -> 'libero' / numbers, libero by role"""
+    return '/'.join(lg['lib'] if D['roles'].get(str(n)) == 'L' else f'#{n}' for n in nums[:2])
+
+def _good(r, D, lg):
+    """ricezione buona -> prime due attaccanti, centrali sommate / good pass -> top two, middles summed"""
+    g = D['setter_rep'][str(r)]['pos']; n = g['n']
+    if not n: return '—', None
+    parts = Counter(); mids = []
+    for k, p in g['att'].items():
+        num = k.split(' ')[0].lstrip('#')
+        if D['roles'].get(num) == 'C': parts['MID'] += p; mids.append(num)
+        else: parts['#' + num] += p
+    top = parts.most_common(2)
+    lab = lambda k: (lg['mids'] if len(mids) > 1 else lg['mid']) if k == 'MID' else k
+    return ' · '.join(f'{lab(k)} {v}%' for k, v in top) + f' ({n}){_star(n)}', n
+
+def _srv_stat(s):
+    """il dato più utile della battitrice (proposta, gli altri sono nei numeri pronti): errori dal 15%, break dal 50%,
+    ace dal 9%, altrimenti break / the most useful server figure: errors from 15%, break from 50%, aces from 9%, else break"""
+    if s['err'] >= 15: return f"err {s['err']}%"
+    if s['bp'] >= 50: return f"<b>break {s['bp']}%</b>"
+    if s['ace'] >= 9: return f"ace {s['ace']}%"
+    return f"break {s['bp']}%"
+
+def table(D, lang):
+    lg = L[lang]; rows = []
+    for r in T.ROTS:
+        x = D['rotations'].get(str(r))
+        if not x: continue
+        z = x['zones']
+        cand = sorted((v['so'], k) for k, v in z.items() if k in '561' and not v['few'])
+        go = cand[0][1] if cand else None; alt = cand[1][1] if len(cand) > 1 else None
+        hi = max(((v['so'], k) for k, v in z.items() if k in '561' and not v['few']), default=None)
+        avoid = hi[1] if hi and hi[0] >= x['so'] + 5 and hi[1] not in (go, alt) else None
+        zt = lambda k: f"Z{k} ({_who(z[k]['nums'], D, lg)})" if k and z[k]['nums'] else (f'Z{k}' if k else '—')
+        srv = D['server_rot'].get(str(r)); s = D['servers'].get(str(srv)) if srv is not None else None
+        stxt = f"#{srv} {s['name']} · {_srv_stat(s)} ({s['n']})" if s else (f'#{srv}' if srv else '—')
+        good, _ = _good(r, D, lg)
+        so = f"{x['so']}% ({x['n']}){_star(x['n'])}"
+        rows.append(dict(cells=[f'R{r}', so, zt(go), zt(alt), zt(avoid), good, stxt],
+                         cls=['w', 't' if x['so'] <= 50 else 'e' if x['so'] >= 60 else '', 't' if go else '', '', 'e' if avoid else '', '', '']))
+    return dict(head=[lg['rot'], lg['so'], lg['go'], lg['alt'], lg['avoid'], lg['good'], lg['srv']], rows=rows)
+
+def facts(D, lang):
+    """numeri pronti da inserire nei testi, per riquadro, ognuno con n / ready numbers per box, each with n"""
+    lg = L[lang]; s = D['summary']; out = [[] for _ in range(6)]
+    res = '; '.join(lg['wl'].format(a=m['won'], b=m['lost'], o=m['opp']) for m in s['matches'])
+    out[0].append(lg['won'].format(w=s['won'], n=s['played']) + ': ' + res)
+    q = lambda d: (d['p'], d['n'])
+    out[0].append(lg['sum'].format(so=s['so']['p'], son=s['so']['n'], br=s['brk']['p'], brn=s['brk']['n'], rp=s['rec_pos']['p'], rpn=s['rec_pos']['n'],
+                                   ac=s['aces_conceded']['p'], se=s['serve_err']['p']))
+    for a in s['attack'][:7]:
+        out[0].append(lg['att'].format(num=a['num'], name=a['name'], sh=a['share']['p'], n=a['share']['k'], eff=f"{a['eff']['p']:+d}") + _star(a['eff']['n']))
+    for r in T.ROTS:
+        x = D['rotations'].get(str(r))
+        if not x: continue
+        for k in '561':
+            v = x['zones'].get(k)
+            if v: out[1].append(lg['zone'].format(r=r, z=k, so=v['so'], n=v['n'], who=_who(v['nums'], D, lg) or '—') + _star(v['n']))
+    mn = D['middle_n']; m = D['middle']
+    out[2].append(lg['midq'].format(a=m['ric buona'], an=mn['ric buona'], b=m['ric media'], bn=mn['ric media'], c=m['ric scarsa'], cn=mn['ric scarsa'],
+                                    d=m['contrattacco'], dn=mn['contrattacco'], e=m['freeball'], en=mn['freeball']))
+    for r in T.ROTS:
+        t = D['setter_rep'][str(r)]['trans']
+        if t['n']: out[2].append(lg['trans'].format(r=r, n=t['n'], who=' · '.join(f"{k.split(' ')[0]} {v}%" for k, v in list(t['att'].items())[:3])) + _star(t['n']))
+    for g, v in D['repetitions'].items():
+        out[3].append(lg['rep'].format(g=lg['rep_g'].get(g, g), o=v['obs'], e=v['exp'], z=f"{v['z']:+.1f}".replace('.', ',' if lang == 'it' else '.'), n=v['n']) + _star(v['n']))
+    sa = next((a for a in s['attack'] if a['num'] == D['setter']), None)
+    if sa: out[3].append(lg['att'].format(num=sa['num'], name=sa['name'], sh=sa['share']['p'], n=sa['share']['k'], eff=f"{sa['eff']['p']:+d}") + _star(sa['eff']['n']))
+    for o in D['outsides']:
+        if D['roles'].get(str(o['num'])) == 'L' or o['own']['n'] == 0: continue
+        z = '—' if o['z'] is None else f"{o['z']:+.1f}".replace('.', ',' if lang == 'it' else '.')
+        out[4].append(lg['out'].format(num=o['num'], name=o['name'], rots='·'.join(f'R{r}' for r in o['rots']), a=o['own']['p'], ak=o['own']['k'], an=o['own']['n'],
+                                       b=o['others']['p'], bk=o['others']['k'], bn=o['others']['n'], z=z) + _star(min(o['own']['n'], o['others']['n'])))
+        if o['eff_own']['n'] and o['eff_others']['n']:
+            ze = '—' if o['z_eff'] is None else f"{o['z_eff']:+.1f}".replace('.', ',' if lang == 'it' else '.')
+            out[4].append(lg['oute'].format(num=o['num'], name=o['name'], a=f"{o['eff_own']['p']:+d}", an=o['eff_own']['n'],
+                                            b=f"{o['eff_others']['p']:+d}", bn=o['eff_others']['n'], z=ze) + _star(min(o['eff_own']['n'], o['eff_others']['n'])))
+    c = Counter((x['rot'], x['first']) for x in D['starts'])
+    out[5].append(lg['starts'].format(s=', '.join(lg['start1'].format(r=r, w=lg['recv'] if w == 'riceve' else lg['serve'], k=k) for (r, w), k in c.most_common())) + f" ({sum(c.values())})")
+    for num, v in D['servers'].items():
+        ends = ' '.join(f'Z{k} {p}%' for k, p in list(v['ends'].items())[:3])
+        out[5].append(lg['server'].format(num=num, name=v['name'], r=v['rot'], t='/'.join(v['types']), ends=ends, ace=v['ace'], err=v['err'], bp=v['bp'], n=v['n']))
+    return out
+
+def _d(ymd): return f'{ymd[2]:02d}/{ymd[1]:02d}'
+
+def draft(numbers_json, team_name, lang):
+    """config di chiave_lettura.py: tabella compilata, testi da scrivere / config: table filled, texts to write"""
+    D = json.loads(numbers_json); lg = L[lang]
+    steps = [dict(title=t.format(s=f"{D['setter']} {D['setter_name']}".strip()), points=[]) for t in lg['steps']]
+    steps[1]['table'] = table(D, lang)
+    ds = sorted(D['dates']) if D['dates'] else []
+    return json.dumps(dict(
+        filename=f"{team_name.split()[0].title() if team_name else 'Squadra'}_{'chiave_di_lettura_IT' if lang == 'it' else 'game_key_EN'}",
+        labels={}, title=f"{team_name.upper()} · {lg['title']}", subtitle=lg['sub'].format(us=D['us'], n=D['n_matches']),
+        key=lg['key'], steps=steps,
+        foot=lg['foot'].format(n=D['n_matches'], d0=_d(ds[0]) if ds else '?', d1=_d(ds[-1]) if ds else '?', us=D['us'], w=f"{D['weight']:g}"),
+        dvw_facts=facts(D, lang)), ensure_ascii=False)
+
+def table_json(numbers_json, lang):
+    return json.dumps(table(json.loads(numbers_json), lang), ensure_ascii=False)
+
+def facts_json(numbers_json, lang):
+    return json.dumps(facts(json.loads(numbers_json), lang), ensure_ascii=False)
+</script>
 <script>window.S2B_PUBLIC = true;</script>
 <script>window.S2B_MODELS = {"base": {"name": "Modello base / Base model", "it": {"id": "Modello_base_IT", "lang": "it", "title": "Scout2Bench – modello base", "header": "GARA N.? del gg.mm.aaaa", "team": "MODELLO", "matchup": "MATCH-UP: …", "columns": [{"name": "R1", "grid": [1, 2, 3, 4, 5, 6], "players": [["L", 0.2, 0.2, "B"], ["3", 0.5, 0.17, "B"], ["4", 0.8, 0.32, "F"], ["5", 0.55, 0.88, "F"], ["6", 0.93, 0.86, "F"]], "setter": [0.06, 0.12], "paths": [{"points": [[0.9, 0.84], [0.2, 0.8], [0.05, 0.96]], "style": "m"}, {"points": [[0.8, 0.32], [0.93, 0.38], [0.95, 0.96]], "style": "s"}, {"points": [[0.55, 0.86], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": null, "label_side": "r", "groups": [{"x": "l", "dests": [["9", null], ["1", null], ["6", null]], "style": "main", "label": "6"}, {"x": "r", "dests": [["5", null], ["7", null]], "style": "alt", "label": "4"}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["7", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R6", "grid": [4, 1, 2, 5, 6, 3], "players": [["4", 0.18, 0.2, "B"], ["L", 0.5, 0.12, "B"], ["3", 0.82, 0.3, "F"], ["5", 0.12, 0.88, "F"], ["6", 0.5, 0.86, "F"]], "setter": [0.62, 0.55], "paths": [{"points": [[0.5, 0.84], [0.1, 0.8], [0.06, 0.96]], "style": "m"}, {"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "s"}, {"points": [[0.15, 0.86], [0.6, 0.88], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "6", "serve_text": "BATTI Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "6": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["6", null], ["5", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["3", null]], "style": "main", "label": null}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["1", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R5", "grid": [5, 4, 1, 6, 3, 2], "players": [["L", 0.18, 0.18, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.35, "F"], ["6", 0.08, 0.86, "F"], ["2", 0.92, 0.88, "F"]], "setter": [0.95, 0.55], "paths": [{"points": [[0.1, 0.84], [0.05, 0.9], [0.05, 0.96]], "style": "m"}, {"points": [[0.82, 0.35], [0.95, 0.42], [0.95, 0.96]], "style": "s"}, {"points": [[0.9, 0.86], [0.55, 0.9], [0.55, 0.96]], "style": "d"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["5", null], ["6", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["5", null], ["6", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}, {"name": "R4", "grid": [6, 5, 4, 3, 2, 1], "players": [["6", 0.06, 0.08, "B"], ["L", 0.2, 0.2, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.32, "F"], ["2", 0.5, 0.88, "F"]], "setter": [0.92, 0.88], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.08, 0.12], [0.12, 0.3], [0.15, 0.58]], "style": "s"}, {"points": [[0.48, 0.86], [0.3, 0.9], [0.25, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["7", null], ["5", null]], "style": "main", "label": null}]}, {"label": "6 zero", "label_side": "l", "groups": [{"x": "l", "dests": [["6", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["4", null], ["9", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R3", "grid": [3, 6, 5, 2, 1, 4], "players": [["3", 0.18, 0.2, "B"], ["L", 0.5, 0.15, "B"], ["4", 0.82, 0.3, "F"], ["6", 0.3, 0.06, "B"], ["2", 0.1, 0.88, "F"]], "setter": [0.55, 0.9], "paths": [{"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "m"}, {"points": [[0.27, 0.09], [0.12, 0.3], [0.12, 0.58]], "style": "d"}, {"points": [[0.12, 0.86], [0.2, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "5", "serve_text": "BATTI Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "5": "A", "6": "E"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF/K2", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["4", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R2", "grid": [2, 3, 6, 1, 4, 5], "players": [["L", 0.18, 0.18, "B"], ["3", 0.5, 0.15, "B"], ["4", 0.82, 0.32, "F"], ["6", 0.95, 0.06, "B"], ["5", 0.9, 0.88, "F"]], "setter": [0.3, 0.9], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.93, 0.08], [0.3, 0.08], [0.15, 0.58]], "style": "d"}, {"points": [[0.88, 0.86], [0.25, 0.9], [0.12, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, -1, {}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "BATTI Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["6", null], ["7", null], ["1", null]], "style": "main", "label": null}]}, {"label": "5 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["5", null]], "style": "main", "label": null}], "setter_x": 0.56}, {"label": "6 zero", "label_side": "l", "groups": [{"x": "l", "dests": [["7", null], ["9", null], ["1", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}], "note_spans": []}, "en": {"id": "Modello_base_EN", "lang": "en", "title": "Scout2Bench – base model", "header": "MATCH ? · DD MON YYYY", "team": "MODEL", "matchup": "MATCH-UP: …", "columns": [{"name": "R1", "grid": [1, 2, 3, 4, 5, 6], "players": [["L", 0.2, 0.2, "B"], ["3", 0.5, 0.17, "B"], ["4", 0.8, 0.32, "F"], ["5", 0.55, 0.88, "F"], ["6", 0.93, 0.86, "F"]], "setter": [0.06, 0.12], "paths": [{"points": [[0.9, 0.84], [0.2, 0.8], [0.05, 0.96]], "style": "m"}, {"points": [[0.8, 0.32], [0.93, 0.38], [0.95, 0.96]], "style": "s"}, {"points": [[0.55, 0.86], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": null, "label_side": "r", "groups": [{"x": "l", "dests": [["9", null], ["1", null], ["6", null]], "style": "main", "label": "6"}, {"x": "r", "dests": [["5", null], ["7", null]], "style": "alt", "label": "4"}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["7", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R6", "grid": [4, 1, 2, 5, 6, 3], "players": [["4", 0.18, 0.2, "B"], ["L", 0.5, 0.12, "B"], ["3", 0.82, 0.3, "F"], ["5", 0.12, 0.88, "F"], ["6", 0.5, 0.86, "F"]], "setter": [0.62, 0.55], "paths": [{"points": [[0.5, 0.84], [0.1, 0.8], [0.06, 0.96]], "style": "m"}, {"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "s"}, {"points": [[0.15, 0.86], [0.6, 0.88], [0.68, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, -1, {}]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "6", "serve_text": "SERVE Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "6": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["6", null], ["5", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["3", null]], "style": "main", "label": null}]}, {"label": "5 KC/K7", "label_side": "r", "groups": [{"x": 0.66, "dests": [["9", null], ["1", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R5", "grid": [5, 4, 1, 6, 3, 2], "players": [["L", 0.18, 0.18, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.35, "F"], ["6", 0.08, 0.86, "F"], ["2", 0.92, 0.88, "F"]], "setter": [0.95, 0.55], "paths": [{"points": [[0.1, 0.84], [0.05, 0.9], [0.05, 0.96]], "style": "m"}, {"points": [[0.82, 0.35], [0.95, 0.42], [0.95, 0.96]], "style": "s"}, {"points": [[0.9, 0.86], [0.55, 0.9], [0.55, 0.96]], "style": "d"}], "block": [["4", 0.15, 0], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A", "5": "E"}, "minis": [{"label": "6", "label_side": "l", "groups": [{"x": "l", "dests": [["9", null], ["5", null], ["6", null]], "style": "main", "label": null}]}, {"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["5", null], ["6", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}, {"name": "R4", "grid": [6, 5, 4, 3, 2, 1], "players": [["6", 0.06, 0.08, "B"], ["L", 0.2, 0.2, "B"], ["4", 0.5, 0.15, "B"], ["3", 0.82, 0.32, "F"], ["2", 0.5, 0.88, "F"]], "setter": [0.92, 0.88], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.08, 0.12], [0.12, 0.3], [0.15, 0.58]], "style": "s"}, {"points": [[0.48, 0.86], [0.3, 0.9], [0.25, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "5", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "5": "A", "1": "E"}, "minis": [{"label": "3", "label_side": "r", "groups": [{"x": "r", "dests": [["1", null], ["7", null], ["5", null]], "style": "main", "label": null}]}, {"label": "6 back-row", "label_side": "l", "groups": [{"x": "l", "dests": [["6", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["4", null], ["9", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R3", "grid": [3, 6, 5, 2, 1, 4], "players": [["3", 0.18, 0.2, "B"], ["L", 0.5, 0.15, "B"], ["4", 0.82, 0.3, "F"], ["6", 0.3, 0.06, "B"], ["2", 0.1, 0.88, "F"]], "setter": [0.55, 0.9], "paths": [{"points": [[0.82, 0.3], [0.95, 0.36], [0.95, 0.96]], "style": "m"}, {"points": [[0.27, 0.09], [0.12, 0.3], [0.12, 0.58]], "style": "d"}, {"points": [[0.12, 0.86], [0.2, 0.96]], "style": "s"}], "block": [["4", 0.15, 1, {}], ["3", 0.5, 0, {"read": true}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "1", "serve_alt": "5", "serve_text": "SERVE Z1", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"1": "T", "5": "A", "6": "E"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["7", null], ["1", null], ["5", null]], "style": "main", "label": null}]}, {"label": "2 KF/K2", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["4", null]], "style": "main", "label": null}], "setter_x": 0.56}], "notes": [], "nb": ""}, {"name": "R2", "grid": [2, 3, 6, 1, 4, 5], "players": [["L", 0.18, 0.18, "B"], ["3", 0.5, 0.15, "B"], ["4", 0.82, 0.32, "F"], ["6", 0.95, 0.06, "B"], ["5", 0.9, 0.88, "F"]], "setter": [0.3, 0.9], "paths": [{"points": [[0.82, 0.32], [0.95, 0.38], [0.95, 0.96]], "style": "m"}, {"points": [[0.93, 0.08], [0.3, 0.08], [0.15, 0.58]], "style": "d"}, {"points": [[0.88, 0.86], [0.25, 0.9], [0.12, 0.96]], "style": "s"}], "block": [["4", 0.15, 0], ["3", 0.5, -1, {}], ["2", 0.85, 0]], "block_labels": ["", ""], "serve_target": "6", "serve_alt": "1", "serve_text": "SERVE Z6", "their_serve": ["", ""], "so": {"5": 50, "6": 50, "1": 50}, "so_class": {"6": "T", "1": "A"}, "minis": [{"label": "4", "label_side": "r", "groups": [{"x": "r", "dests": [["6", null], ["7", null], ["1", null]], "style": "main", "label": null}]}, {"label": "5 KF", "label_side": "l", "groups": [{"x": 0.3, "dests": [["9", null], ["5", null]], "style": "main", "label": null}], "setter_x": 0.56}, {"label": "6 back-row", "label_side": "l", "groups": [{"x": "l", "dests": [["7", null], ["9", null], ["1", null]], "style": "main", "label": null}]}], "notes": [], "nb": ""}], "note_spans": [], "serve_font": 18, "labels": {"their_serve": "THEIR SERVE:", "aria_court": "pass, approaches, our block, serve zone", "aria_mini": "attack directions of"}}}};</script>
 <script>/*
@@ -3053,6 +3573,7 @@ ${extra}
   let dl = null;
   const inArtifact = !!(window.claude && window.claude.use);
   async function download(name, text, type) {
+    if (window.S2B_COLLECT) { window.S2B_COLLECT.push({ name, data: text, type }); return; }   // Genera Studio raccoglie i PDF / Generate study collects the PDFs
     if (inArtifact) {
       if (!dl) dl = await window.claude.use('downloads');
       if (!dl) { $('#status').textContent = t('dlno'); return; }
@@ -3286,7 +3807,8 @@ ${extra}
       if (note) $('#status').textContent = note;
       return key;
     }
-    window.S2B_EDITOR = { st, cfg, actions, addDoc, models: () => MODELS, lang: () => st.lang, save, fontcss: () => $('#fontcss').textContent, download };   // per i test e per dvw.js / for tests and dvw.js
+    window.S2B_EDITOR = { st, cfg, actions, addDoc, models: () => MODELS, lang: () => st.lang, save, fontcss: () => $('#fontcss').textContent, download,
+      apply: fn => { snapshot(); fn(st.doc); commit(); } };   // apply: modifica dall'esterno, annullabile / external change, undoable   // per i test e per dvw.js / for tests and dvw.js
   }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(init); else window.addEventListener('load', init);
 })();
@@ -3313,7 +3835,12 @@ ${extra}
       setter: 'Palleggiatrice', other: 'Altro n°', lineup: 'Ordine per i nomi (facoltativo)', model: 'Disegni e testi di partenza dal modello',
       domu: 'Calcola anche il match-up', dosr: 'Crea anche il report battuta', dogp: 'Crea anche il game plan', osrv: 'Nostre battitrici per rotazione (rotazione:numero)', flat: 'Nostro cambio palla uguale in tutte le rotazioni', nsets: 'Set simulati',
       osrvNote: 'Da AEL-dati-fissi.md (15/11/2026): controlla che sia la formazione di oggi.',
-      create: 'Crea il foglio', working: 'Analisi in corso…', mu: 'Match-up', needSetter: 'Manca il numero della palleggiatrice', needMatch: 'Scegli almeno una gara',
+      create: 'Crea il foglio', refresh: 'Aggiorna l\'avversario aperto', refreshFor: n => `Aggiorna «${n}» con queste gare`, refreshNote: 'Ricalcola i numeri dai DVW scelti e mostra cosa cambia. Posizioni, rincorse, muro e testi non si toccano.',
+      upTitle: n => `Differenze per «${n}»`, upApply: 'Applica le spuntate', upCancel: 'Annulla', upNone: 'Nessuna differenza: i numeri sono già aggiornati.', upDone: n => `Applicate ${n} modifiche (si possono annullare con Annulla).`,
+      upSo: (r, z, a, b) => `R${r} · cambio palla Z${z}: ${a} → ${b}`, upSrv: (r, a, b) => `R${r} · loro battitrice: «${a}» → «${b}»`, upMini: (r, n, z, a, b) => `R${r} · mini-campo ${n}: Z${z} ${a}% → ${b}%`,
+      upTarget: (r, a, b) => `R${r} · bersaglio proposto: Z${a} → Z${b} (scelta tua: non spuntata)`, upGrid: (r, g) => `R${r} · formazione più frequente ora ${g}: controlla le giocatrici nel campo`, upMu: (a, b) => `Match-up: «${a}» → «${b}»`,
+      upServer: (n, f) => `Report battuta #${n}: ${f}`, upNewServer: (n, k) => `Report battuta: nuova battitrice #${n} (${k} battute)`, upSource: (a, b) => `Report battuta, fonte: «${a}» → «${b}»`, upGp: (k) => `Game plan: aggiungi ${k} gare nuove`,
+      upSheet: 'Foglio panchina (IT ed EN)', upServe: 'Report battuta', upGame: 'Game plan', upInfo: 'da controllare', working: 'Analisi in corso…', mu: 'Match-up', needSetter: 'Manca il numero della palleggiatrice', needMatch: 'Scegli almeno una gara',
       noUs: 'Nessuna gara contro di noi: il match-up non si può calcolare (resta da scrivere a mano).',
       done: 'Foglio precompilato dai DVW: posizioni, rincorse e muro vengono dal modello. Controlla bersagli, colori SO, loro battuta e mini-campi (sono proposte).',
       header: 'GARA N.? del gg.mm.aaaa', muLine: (or, a, os, b) => `MATCH-UP: loro P${or} ricevono → P${a} · loro P${os} battono → P${b}`, muTodo: 'MATCH-UP: da calcolare',
@@ -3326,7 +3853,12 @@ ${extra}
       setter: 'Setter', other: 'Other no.', lineup: 'Line-up for names (optional)', model: 'Starting drawings and texts from model',
       domu: 'Also compute the match-up', dosr: 'Also create the serve report', dogp: 'Also create the game plan', osrv: 'Our servers per rotation (rotation:number)', flat: 'Flat side-out for all our rotations', nsets: 'Simulated sets',
       osrvNote: 'From AEL-dati-fissi.md (15 Nov 2026): check that it is today\'s line-up.',
-      create: 'Create the sheet', working: 'Analysing…', mu: 'Match-up', needSetter: 'Setter number missing', needMatch: 'Pick at least one match',
+      create: 'Create the sheet', refresh: 'Update the open opponent', refreshFor: n => `Update «${n}» with these matches`, refreshNote: 'Recomputes the numbers from the chosen DVW and shows what changes. Positions, runs, block and texts are not touched.',
+      upTitle: n => `Differences for «${n}»`, upApply: 'Apply the ticked ones', upCancel: 'Cancel', upNone: 'No differences: the numbers are already up to date.', upDone: n => `${n} changes applied (Undo reverts them).`,
+      upSo: (r, z, a, b) => `R${r} · side-out Z${z}: ${a} → ${b}`, upSrv: (r, a, b) => `R${r} · their server: «${a}» → «${b}»`, upMini: (r, n, z, a, b) => `R${r} · mini-court ${n}: Z${z} ${a}% → ${b}%`,
+      upTarget: (r, a, b) => `R${r} · proposed target: Z${a} → Z${b} (your choice: not ticked)`, upGrid: (r, g) => `R${r} · most frequent line-up now ${g}: check the players on court`, upMu: (a, b) => `Match-up: «${a}» → «${b}»`,
+      upServer: (n, f) => `Serve report #${n}: ${f}`, upNewServer: (n, k) => `Serve report: new server #${n} (${k} serves)`, upSource: (a, b) => `Serve report, source: «${a}» → «${b}»`, upGp: (k) => `Game plan: add ${k} new matches`,
+      upSheet: 'Bench sheet (IT and EN)', upServe: 'Serve report', upGame: 'Game plan', upInfo: 'to check', working: 'Analysing…', mu: 'Match-up', needSetter: 'Setter number missing', needMatch: 'Pick at least one match',
       noUs: 'No match against us: the match-up cannot be computed (write it by hand).',
       done: 'Sheet pre-filled from DVW: positions, runs and block come from the model. Check targets, SO colours, their serve and mini-courts (they are proposals).',
       header: 'MATCH ? · DD MON YYYY', muLine: (or, a, os, b) => `MATCH-UP: they P${or} receive → P${a} · they P${os} serve → P${b}`, muTodo: 'MATCH-UP: to compute',
@@ -3335,7 +3867,7 @@ ${extra}
   };
   const t = k => TX[L()][k];
 
-  let py = null, F = null, F3 = null, S3 = null, loading = null;
+  let py = null, F = null, F3 = null, S3 = null, C3 = null, loading = null;
   // ---------- DVW salvati sul dispositivo (IndexedDB) / DVW saved on the device ----------
   // si tengono solo le gare dell'avversario studiato (e le nostre, se richiesto): decisione di Lino del 25/11/2026
   // only the studied opponent's matches are kept (and ours, if asked): Lino's decision of 25 Nov 2026
@@ -3405,10 +3937,11 @@ ${extra}
       if (!window.loadPyodide) await addScript('py/pyodide.js');
       const z = Uint8Array.from(atob(window.PY_STDLIB_B64), ch => ch.charCodeAt(0));
       py = await loadPyodide({ indexURL: new URL('py/', location.href).href, stdLibURL: URL.createObjectURL(new Blob([z], { type: 'application/zip' })) });
-      for (const [n, id] of [['dvw_tools.py', 'src_dvw_tools'], ['matchup_sim.py', 'src_matchup_sim'], ['s2b_fase2.py', 'src_fase2'], ['serve_report.py', 'src_serve_report'], ['game_plan.py', 'src_game_plan'], ['s2b_fase3.py', 'src_fase3'], ['distribuzione_sestetto.py', 'src_sestetto'], ['s2b_sestetto.py', 'src_s2b_sestetto']])
+      for (const [n, id] of [['dvw_tools.py', 'src_dvw_tools'], ['matchup_sim.py', 'src_matchup_sim'], ['s2b_fase2.py', 'src_fase2'], ['serve_report.py', 'src_serve_report'], ['game_plan.py', 'src_game_plan'], ['s2b_fase3.py', 'src_fase3'], ['distribuzione_sestetto.py', 'src_sestetto'], ['s2b_sestetto.py', 'src_s2b_sestetto'],
+          ['receiver_attack.py', 'src_receiver_attack'], ['chiave_lettura.py', 'src_chiave_lettura'], ['chiave_dati.py', 'src_chiave_dati'], ['s2b_chiave.py', 'src_s2b_chiave']])
         py.FS.writeFile('/home/pyodide/' + n, document.getElementById(id).textContent);
       py.runPython('import sys; sys.path.insert(0, "/home/pyodide")\nimport s2b_fase2');
-      F = py.pyimport('s2b_fase2'); F3 = py.pyimport('s2b_fase3'); S3 = py.pyimport('s2b_sestetto'); py.FS.mkdir('/dvw');
+      F = py.pyimport('s2b_fase2'); F3 = py.pyimport('s2b_fase3'); S3 = py.pyimport('s2b_sestetto'); C3 = py.pyimport('s2b_chiave'); py.FS.mkdir('/dvw');
       $('#dvweng').innerHTML = `<span class="ok">${t('ready')}</span> ${((performance.now() - t0) / 1000).toFixed(1)} s`;
       await restore(); update();
     })().catch(e => { loading = null; $('#dvweng').innerHTML = `<span class="bad">${t('fail')}</span>: ${esc(String(e.message || e).slice(0, 160))}`; throw e; });
@@ -3477,6 +4010,8 @@ ${extra}
   }
   function update() {
     $('#dvwcreate').disabled = !F || !selected().length;
+    const dn = E() && E().st.doc && (E().st.doc.name || (E().st.doc.it && E().st.doc.it.team));
+    if ($('#dvwrefresh')) { $('#dvwrefresh').textContent = dn ? t('refreshFor')(dn) : t('refresh'); $('#dvwrefresh').disabled = !F || !selected().length; }
     const noUs = !selected().some(vsUs);
     $('#dvwmu').disabled = noUs;   // senza gare contro di noi il modello non si può costruire / no model without matches vs us
     $('#dvwmunote').textContent = selected().length && noUs ? t('noUs') : '';
@@ -3515,34 +4050,44 @@ ${extra}
     return c;
   }
 
-  async function create() {
+  // analisi comune a "Crea" e "Aggiorna": prefill di s2b_fase2.py e match-up (script originali)
+  // analysis shared by "Create" and "Update": s2b_fase2.py prefill and match-up (original scripts)
+  async function analyse(msg) {
     const setter = parseInt($('#dvwsetterx').value || $('#dvwsetter').value, 10);
-    const msg = $('#dvwmsg');
-    if (!selected().length) { msg.innerHTML = `<span class="bad">${t('needMatch')}</span>`; return; }
-    if (!setter) { msg.innerHTML = `<span class="bad">${t('needSetter')}</span>`; return; }
-    $('#dvwcreate').disabled = true; msg.textContent = t('working'); await pause();
-    try {
-      // stesso ordine degli script da riga di comando (file in ordine di nome): a parità di valori decide l'ordine
-      // same order as the command-line scripts (files sorted by name): on ties the order decides
-      const paths = py.toPy(selected().slice().sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map(m => m.path)), us = $('#dvwus').value.trim(), w = parseFloat($('#dvwweight').value) || 3;
-      const d = JSON.parse(F.prefill(paths, key(), setter, us, w, $('#dvwlineup').value.trim() || null));
-      let mu = null;
-      if ($('#dvwmu').checked && !$('#dvwmu').disabled && d.start_rot) {
-        F.matchup_build(paths, key(), us, w, $('#dvwosrv').value.trim() || null, $('#dvwflat').checked);
-        // loro partenza più frequente quando ricevono (battiamo noi) e quando battono / their most frequent start when receiving and when serving
-        const os = { true: d.start_recv || d.start_rot, false: d.start_serve || d.start_rot }, n = parseInt($('#dvwnsets').value, 10), best = {};
-        let k = 0;
-        for (const first of [true, false]) {
-          let top = null;
-          for (const a of ROTS) {
-            const p = F.matchup_sim(a, os[first], first, n); k++;
-            msg.innerHTML = `${t('mu')}: <progress max="12" value="${k}"></progress> ${k}/12`; await pause();
-            if (!top || p > top[0]) top = [p, a];
-          }
-          best[first] = top[1];
+    if (!selected().length) { msg.innerHTML = `<span class="bad">${t('needMatch')}</span>`; return null; }
+    if (!setter) { msg.innerHTML = `<span class="bad">${t('needSetter')}</span>`; return null; }
+    msg.textContent = t('working'); await pause();
+    // stesso ordine degli script da riga di comando (file in ordine di nome): a parità di valori decide l'ordine
+    // same order as the command-line scripts (files sorted by name): on ties the order decides
+    const paths = py.toPy(selected().slice().sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map(m => m.path)), us = $('#dvwus').value.trim(), w = parseFloat($('#dvwweight').value) || 3;
+    const d = JSON.parse(F.prefill(paths, key(), setter, us, w, $('#dvwlineup').value.trim() || null));
+    let mu = null;
+    if ($('#dvwmu').checked && !$('#dvwmu').disabled && d.start_rot) {
+      F.matchup_build(paths, key(), us, w, $('#dvwosrv').value.trim() || null, $('#dvwflat').checked);
+      // loro partenza più frequente quando ricevono (battiamo noi) e quando battono / their most frequent start when receiving and when serving
+      const os = { true: d.start_recv || d.start_rot, false: d.start_serve || d.start_rot }, n = parseInt($('#dvwnsets').value, 10), best = {};
+      let k = 0;
+      for (const first of [true, false]) {
+        let top = null;
+        for (const a of ROTS) {
+          const p = F.matchup_sim(a, os[first], first, n); k++;
+          msg.innerHTML = `${t('mu')}: <progress max="12" value="${k}"></progress> ${k}/12`; await pause();
+          if (!top || p > top[0]) top = [p, a];
         }
-        mu = { or: os[true], a: best[true], os: os[false], b: best[false] };
+        best[first] = top[1];
       }
+      mu = { or: os[true], a: best[true], os: os[false], b: best[false] };
+    }
+    return { setter, paths, us, w, d, mu, sel: selected(), name: key().toUpperCase() };
+  }
+
+  async function create() {
+    const msg = $('#dvwmsg');
+    $('#dvwcreate').disabled = true;
+    try {
+      const A = await analyse(msg);
+      if (!A) { update(); return; }
+      const { setter, paths, us, w, d, mu } = A;
       const models = E().models(), mk = $('#dvwmodel').value, name = key().toUpperCase();
       const it = sheet(models[mk].it, d, name, mu, 'it'), en = sheet(models[mk].en, d, name, mu, 'en');
       en.lang = 'en'; it.lang = 'it';
@@ -3579,6 +4124,97 @@ ${extra}
     update();
   }
 
+  // ---------- aggiorna l'avversario aperto con nuovi DVW / update the open opponent with new DVW ----------
+  // Ricalcola con gli stessi script e mostra le differenze; si applicano solo i numeri spuntati (decisione di Lino del 19/12/2026).
+  // Recomputes with the same scripts and lists the differences; only the ticked numbers are applied.
+  let pending = [];
+  const num = v => (v === '' || v == null || isNaN(+v)) ? null : +v;
+  const groupNum = (mini, g) => parseInt(String(g.label ?? mini.label ?? ''), 10);
+  async function refresh() {
+    const msg = $('#dvwmsg'), doc = E().st.doc, box = $('#dvwupd');
+    $('#dvwrefresh').disabled = true; box.innerHTML = '';
+    try {
+      const A = await analyse(msg);
+      if (!A) return;
+      const name = (doc.it && doc.it.team) || A.name, items = [];
+      const fresh = { it: sheet(doc.it, A.d, name, A.mu, 'it'), en: sheet(doc.en, A.d, name, A.mu, 'en') };
+      const cols = doc.it.columns || [];
+      cols.forEach((c, i) => {
+        const f = fresh.it.columns[i], r = c.name.replace(/\D/g, ''); if (!f || !A.d.cols[r]) return;
+        for (const z of ['5', '6', '1']) if (num(c.so && c.so[z]) !== num(f.so[z]))
+          items.push({ g: 'upSheet', on: true, label: t('upSo')(r, z, c.so ? c.so[z] : '—', f.so[z]), fn: D => { for (const l of ['it', 'en']) { D[l].columns[i].so = D[l].columns[i].so || {}; D[l].columns[i].so[z] = f.so[z]; } } });
+        if (JSON.stringify(c.their_serve || []) !== JSON.stringify(f.their_serve))
+          items.push({ g: 'upSheet', on: true, label: t('upSrv')(r, (c.their_serve || []).join(' / '), f.their_serve.join(' / ')), fn: D => { for (const l of ['it', 'en']) D[l].columns[i].their_serve = fresh[l].columns[i].their_serve; } });
+        // mini-campi: solo le percentuali delle frecce che ci sono già, per numero dell'attaccante e zona
+        // mini-courts: only the percentages of existing arrows, matched by attacker number and zone
+        // chiave: numero + lato di partenza (la stessa attaccante può avere due mini-campi); solo numero se è unica
+        // key: number + start side (one attacker may have two mini-courts); number alone only if unique
+        const fm = {}, cnt = {};
+        for (const m of f.minis || []) for (const g of m.groups) {
+          const n = groupNum(m, g); if (isNaN(n)) continue;
+          cnt[n] = (cnt[n] || 0) + 1; const d = Object.fromEntries(g.dests.map(([zz, p]) => [String(zz), p]));
+          fm[n + '|' + g.x] = fm[n + '|' + g.x] || d; fm[n] = fm[n] || d;
+        }
+        (c.minis || []).forEach((m, mi) => (m.groups || []).forEach((g, gi) => {
+          const n = groupNum(m, g), nd = fm[n + '|' + g.x] || (cnt[n] === 1 ? fm[n] : null); if (!nd) return;
+          (g.dests || []).forEach(([zz, p], di) => {
+            const np = nd[String(zz)];
+            if (num(p) !== null && np != null && num(p) !== num(np))
+              items.push({ g: 'upSheet', on: true, label: t('upMini')(r, n, zz, p, np), fn: D => { for (const l of ['it', 'en']) { const dd = D[l].columns[i].minis[mi].groups[gi].dests[di]; if (dd && String(dd[0]) === String(zz)) dd[1] = np; } } });
+          });
+        }));
+        if (f.serve_target && String(f.serve_target) !== String(c.serve_target))
+          items.push({ g: 'upSheet', on: false, label: t('upTarget')(r, c.serve_target, f.serve_target), fn: D => { for (const l of ['it', 'en']) { const x = D[l].columns[i]; x.serve_target = f.serve_target; x.serve_alt = f.serve_alt; x.serve_text = String(x.serve_text || '').replace(/Z\d/, 'Z' + f.serve_target); } } });
+        if (A.d.cols[r].grid && JSON.stringify((c.grid || []).map(String)) !== JSON.stringify(A.d.cols[r].grid.map(String)))
+          items.push({ g: 'upSheet', on: false, info: true, label: t('upGrid')(r, A.d.cols[r].grid.join(' ')) });
+      });
+      if (A.mu && doc.it.matchup !== fresh.it.matchup)
+        items.push({ g: 'upSheet', on: true, label: t('upMu')(doc.it.matchup, fresh.it.matchup), fn: D => { for (const l of ['it', 'en']) D[l].matchup = fresh[l].matchup; } });
+      if (doc.serve && doc.serve.servers) {   // report battuta: numeri delle battitrici con serve_report.py / serve report numbers
+        const sr = JSON.parse(F3.serve_build(A.paths, key(), A.us, A.w, '', ''));
+        for (const n of sr.servers) {
+          const o = doc.serve.servers.find(x => +x.num === +n.num);
+          if (!o) { items.push({ g: 'upServe', on: false, label: t('upNewServer')(n.num, n.kpi.n), fn: D => { D.serve.servers.push(n); } }); continue; }
+          const ch = [];
+          for (const k of ['n', 'ace', 'err', 'neg', 'bp']) if (num((o.kpi || {})[k]) !== num(n.kpi[k])) ch.push(`${k} ${(o.kpi || {})[k] ?? '—'}→${n.kpi[k]}`);
+          if (num(o.short) !== num(n.short)) ch.push(`short ${o.short ?? '—'}→${n.short}`);
+          if (JSON.stringify(o.targets) !== JSON.stringify(n.targets)) ch.push('targets ' + (n.targets || []).map(([z, p]) => `Z${z} ${p}%`).join(' '));
+          if (ch.length) items.push({ g: 'upServe', on: true, label: t('upServer')(n.num, ch.join(' · ')), fn: D => { const x = D.serve.servers.find(y => +y.num === +n.num); x.kpi = n.kpi; x.short = n.short; x.targets = n.targets; } });
+        }
+        if (doc.serve.source_short !== sr.source_short) items.push({ g: 'upServe', on: true, label: t('upSource')(doc.serve.source_short, sr.source_short), fn: D => { D.serve.source_short = sr.source_short; D.serve.data_notes = [sr.data_notes[0], ...(D.serve.data_notes || []).slice(1)]; } });
+      }
+      if (doc.gameplan && doc.gameplan.files) {   // game plan: entrano le gare nuove / new matches enter
+        const have = new Set(doc.gameplan.files), add = A.sel.filter(m => !have.has(m.info.sig));
+        if (add.length) items.push({ g: 'upGame', on: true, label: t('upGp')(add.length), fn: D => {
+          D.gameplan.files = A.sel.map(m => m.info.sig);
+          const ks = A.sel.map(m => sortKey(m.info)), dt = k => new Date(Math.floor(k / 10000), Math.floor(k / 100) % 100 - 1, k % 100);
+          const days = Math.round((dt(Math.max(...ks)).getTime() + 86400000 - dt(Math.min(...ks)).getTime()) / 86400000) + 1;
+          D.gameplan.cfg.window_days = Math.max(D.gameplan.cfg.window_days || 0, days);
+        } });
+      }
+      pending = items;
+      if (!items.length) { box.innerHTML = `<p class="muted">${esc(t('upNone'))}</p>`; msg.textContent = ''; return; }
+      const h = [`<h3>${esc(t('upTitle')(doc.name || name))}</h3>`];
+      for (const g of ['upSheet', 'upServe', 'upGame']) {
+        const its = items.map((it, k) => [it, k]).filter(([it]) => it.g === g); if (!its.length) continue;
+        h.push(`<h4>${esc(t(g))}</h4>`);
+        for (const [it, k] of its) h.push(it.info ? `<p class="warn">⚠ ${esc(it.label)} (${esc(t('upInfo'))})</p>` : `<label class="k"><input type="checkbox" data-up="${k}" ${it.on ? 'checked' : ''}> ${esc(it.label)}</label>`);
+      }
+      h.push(`<div class="row"><button id="dvwupok" class="main">${esc(t('upApply'))}</button> <button id="dvwupno">${esc(t('upCancel'))}</button></div>`);
+      box.innerHTML = h.join(''); msg.textContent = '';
+      $('#dvwupok').onclick = () => {
+        const on = $$('#dvwupd input[data-up]').filter(x => x.checked).map(x => pending[+x.dataset.up]);
+        E().apply(D => {
+          for (const it of on) it.fn(D);
+          for (const l of ['it', 'en']) D[l].dvw_source = Object.assign({}, D[l].dvw_source || {}, { files: A.d.files.map(f => f.opp + (f.w > 1 ? ` ×${f.w}` : '')), updated: new Date().toISOString().slice(0, 10) });
+        });
+        box.innerHTML = `<p class="ok">${esc(t('upDone')(on.length))}</p>`; pending = [];
+      };
+      $('#dvwupno').onclick = () => { box.innerHTML = ''; pending = []; };
+    } catch (e) { msg.innerHTML = `<span class="bad">Errore / error</span>: ${esc(String(e.message || e).split('\n').slice(-2).join(' '))}`; console.error(e); }
+    finally { $('#dvwrefresh').disabled = false; update(); }
+  }
+
   // ---------- finestra / window ----------
   function show(on) { $('#dvwov').classList.toggle('open', on); document.body.classList.toggle('ovopen', on); if (on) { labels(); engine().catch(() => { }); } }
   function labels() {
@@ -3597,12 +4233,13 @@ ${extra}
     $('#dvwteam').oninput = render; $('#dvwus').onchange = () => { teams(); render(); }; $('#dvwweight').onchange = render;
     ['#dvwsetter', '#dvwsetterx', '#dvwlineup', '#dvwmodel', '#dvwkeepus'].forEach(id => $(id).addEventListener('change', saveMeta));
     $('#dvwcreate').onclick = create;
+    $('#dvwrefresh').onclick = refresh;
     $('#lang').addEventListener('change', labels);
     labels();
   }
   // DVW caricati, per il game plan (che li rilegge a ogni disegno) / loaded DVW, for the game plan (re-read at every drawing)
   const files = pred => [...S.matches.values()].filter(pred).sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map(m => [m.path, m.name, m.info.sig]);
-  window.S2B_DVW = { show, sheet, engine, state: S, F3: () => F3, S3: () => S3, files };
+  window.S2B_DVW = { show, sheet, engine, state: S, F3: () => F3, S3: () => S3, C3: () => C3, files, create };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
@@ -4117,6 +4754,367 @@ ${extra}
     labels();
   }
   window.S2B_SESTETTO = { show, preview, state: st };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>/*
+ * chiave.js - Chiave di lettura (fase 3b): pagina disegnata da chiave_lettura.py ORIGINALE. L'app calcola numeri e
+ * tabella per rotazione dai DVW (s2b_chiave.py); i testi (PIANO e punti dei riquadri) li scrive Lino. PDF A4, IT/EN.
+ * Reading key (phase 3b): page drawn by the ORIGINAL chiave_lettura.py. The app computes numbers and the rotation
+ * table from the DVW; texts are written by Lino. A4 PDF, IT/EN.
+ */
+(function () {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const E = () => window.S2B_EDITOR, D = () => window.S2B_DVW, L = () => (E() && E().lang()) || 'it';
+  const TX = {
+    it: { open: 'Chiave di lettura', close: 'Chiudi', it: 'IT', en: 'EN', pdf: 'Scarica PDF', json: 'Esporta JSON', imp: 'Importa JSON', wait: 'Preparo il PDF…', loading: 'Carico il motore…',
+      nodvw: 'Nessun DVW di questa squadra sul dispositivo: caricali in Menu → Nuovo avversario dai DVW (Aggiungi DVW).', empty: 'Nessuna chiave per questo avversario: scegli gare e palleggiatrice e tocca "Calcola dai DVW", oppure importa i JSON IT + EN.',
+      data: 'Dati', team: 'Squadra (nome o parte, come nei DVW)', us: 'Noi (parte del nome)', weight: 'Peso delle gare contro di noi (tabella)', setter: 'Palleggiatrice', other: 'altro n°', matches: 'Gare',
+      calc: 'Calcola dai DVW', calcNote: 'Ricalcola tabella e numeri (IT ed EN). I testi scritti restano.', calcing: 'Calcolo…', done: 'Numeri aggiornati.',
+      head: 'Testata', title: 'Titolo', subtitle: 'Sottotitolo', key: 'Riga PIANO (in alto, su fondo nero)', foot: 'Piede (fonte e note)', step: 'Riquadro', stitle: 'Titolo del riquadro',
+      points: 'Punti (uno per riga)', facts: 'Numeri pronti (tocca per aggiungerli al testo; * = meno di 10 casi)', table: 'Tabella per rotazione', cls: { '': '—', t: 'verde', e: 'rosso', w: 'nero' },
+      fmt: 'Formato: B = grassetto, Sì = verde, No = rosso (sul testo selezionato)', over: 'Attenzione: la pagina supera l\'A4: accorcia i testi.', sets: 'alzate', bad: 'JSON non valido', both: 'Importati IT ed EN.' },
+    en: { open: 'Reading key', close: 'Close', it: 'IT', en: 'EN', pdf: 'Download PDF', json: 'Export JSON', imp: 'Import JSON', wait: 'Preparing the PDF…', loading: 'Loading the engine…',
+      nodvw: 'No DVW of this team on the device: load them in Menu → New opponent from DVW (Add DVW files).', empty: 'No reading key for this opponent: choose matches and setter and tap "Compute from DVW", or import the IT + EN JSON.',
+      data: 'Data', team: 'Team (name or part, as in the DVW)', us: 'Us (part of name)', weight: 'Weight of matches against us (table)', setter: 'Setter', other: 'other no.', matches: 'Matches',
+      calc: 'Compute from DVW', calcNote: 'Recomputes table and numbers (IT and EN). Written texts stay.', calcing: 'Computing…', done: 'Numbers updated.',
+      head: 'Header', title: 'Title', subtitle: 'Subtitle', key: 'PLAN line (top, on black)', foot: 'Footer (source and notes)', step: 'Box', stitle: 'Box title',
+      points: 'Points (one per line)', facts: 'Ready numbers (tap to add them to the text; * = fewer than 10 cases)', table: 'Rotation table', cls: { '': '—', t: 'green', e: 'red', w: 'black' },
+      fmt: 'Format: B = bold, Yes = green, No = red (on the selected text)', over: 'Warning: the page exceeds A4: shorten the texts.', sets: 'sets', bad: 'Invalid JSON', both: 'IT and EN imported.' }
+  };
+  const t = k => TX[L()][k];
+  let which = 'it', timer = null, lastArea = null;
+  const doc = () => E().st.doc;
+  const ymd = i => i.ymd ? `${String(i.ymd[2]).padStart(2, '0')}/${String(i.ymd[1]).padStart(2, '0')}/${i.ymd[0]}` : i.date;
+  const sk = i => i.ymd ? i.ymd[0] * 10000 + i.ymd[1] * 100 + i.ymd[2] : 0;
+  const inName = (k, n) => !!k && String(n).toUpperCase().includes(String(k).toUpperCase());
+  const C3 = () => D().C3(), S3 = () => D().S3();
+
+  function st() {
+    const d = doc();
+    if (!d.chiave) {
+      const g = (d.gameplan && d.gameplan.cfg) || {}, s = d.sestetto || {};
+      d.chiave = { team: g.team || s.team || ($('#dvwteam') && $('#dvwteam').value.trim()) || '', us: g.us || s.us || 'AEL', weight: g.weight || 3, setter: g.setter || s.setter || '', off: [], it: null, en: null };
+    }
+    return d.chiave;
+  }
+  const cfg = () => st()[which];
+  function matches() {
+    const s = st();
+    return [...D().state.matches.values()].filter(m => inName(s.team, m.info.home) || inName(s.team, m.info.away)).sort((a, b) => sk(a.info) - sk(b.info));
+  }
+  const chosen = () => { const off = new Set(st().off); return matches().filter(m => !off.has(m.info.sig)); };
+  const files = () => chosen().sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0).map(m => m.path);
+  let scache = { k: '', v: [] };
+  function setters() {
+    const s = st(), fl = files(), k = s.team + '|' + s.us + '|' + fl.join(',');
+    if (scache.k !== k) scache = { k, v: fl.length && S3() ? JSON.parse(S3().setter_counts(JSON.stringify(fl), s.team, s.us)) : [] };
+    return scache.v;
+  }
+  function fullName() {
+    const s = st(), c = new Map();
+    for (const m of chosen()) for (const n of [m.info.home, m.info.away]) if (inName(s.team, n)) c.set(n, (c.get(n) || 0) + 1);
+    const n = [...c.entries()].sort((a, b) => b[1] - a[1])[0];
+    return n ? n[0].replace(/\s*\((W|F)\)\s*$/i, '').toLowerCase().replace(/(^|\s)\S/g, x => x.toUpperCase()) : s.team;
+  }
+
+  // ---------- pannello / panel ----------
+  const fld = (k, v, lab, attrs = '') => `<label class="f"><span>${esc(lab)}</span><input data-c="${k}" value="${esc(v ?? '')}" ${attrs}></label>`;
+  const area = (k, v, lab, rows = 3) => `<label class="f"><span>${esc(lab)}</span><textarea data-c="${k}" rows="${rows}">${esc(v ?? '')}</textarea></label>`;
+  function panel() {
+    const s = st(), ms = matches(), off = new Set(s.off), h = [];
+    h.push(`<details${cfg() ? '' : ' open'}><summary>${esc(t('data'))}</summary>`);
+    h.push(fld('team', s.team, t('team')), fld('us', s.us, t('us')), fld('weight', s.weight, t('weight'), 'inputmode="decimal"'));
+    h.push(`<details open><summary>${esc(t('matches'))} (${ms.length - ms.filter(m => off.has(m.info.sig)).length}/${ms.length})</summary>`);
+    h.push(ms.length ? ms.map(m => `<label class="k"><input type="checkbox" data-sig="${esc(m.info.sig)}" ${off.has(m.info.sig) ? '' : 'checked'}> ${esc(ymd(m.info))} · ${esc(m.info.home)} – ${esc(m.info.away)}</label>`).join('') : `<p class="muted">${esc(t('nodvw'))}</p>`);
+    h.push('</details>');
+    const ss = setters(), cur = String(s.setter || '');
+    if (!cur && ss.length) s.setter = [...ss].sort((a, b) => b[2] - a[2] || a[0] - b[0])[0][0];
+    const cs = String(s.setter || '');
+    h.push(`<div style="display:flex;gap:8px"><label class="f" style="flex:2"><span>${esc(t('setter'))}</span><select data-c="setter">${ss.map(([n, nm, k]) => `<option value="${n}"${String(n) === cs ? ' selected' : ''}>#${n} ${esc(nm)} · ${k} ${esc(t('sets'))}</option>`).join('') || '<option value="">—</option>'}</select></label>` +
+      `<label class="f" style="flex:1"><span>${esc(t('other'))}</span><input data-c="setterx" inputmode="numeric" value="${ss.some(([n]) => String(n) === cs) ? '' : esc(cs)}"></label></div>`);
+    h.push(`<button data-c="calc" class="main" type="button">${esc(t('calc'))}</button><p class="muted">${esc(t('calcNote'))}</p></details>`);
+    const c = cfg();
+    if (!c) { h.push(`<p class="muted">${esc(t('empty'))}</p>`); $('#ckpanel').innerHTML = h.join(''); return; }
+    h.push(`<p class="muted">${esc(t('fmt'))}</p><div class="fmt"><button type="button" data-f="b"><b>B</b></button><button type="button" data-f="do" class="do">${which === 'it' ? 'Sì' : 'Yes'}</button><button type="button" data-f="no" class="no">No</button></div>`);
+    h.push(`<details open><summary>${esc(t('head'))}</summary>`, fld('title', c.title, t('title')), fld('subtitle', c.subtitle, t('subtitle')), area('key', c.key, t('key'), 2), '</details>');
+    (c.steps || []).forEach((sp, i) => {
+      h.push(`<details${i < 2 ? ' open' : ''}><summary>${i + 1}. ${esc(sp.title)}</summary>`, fld(`st.${i}.title`, sp.title, t('stitle')), area(`st.${i}.points`, (sp.points || []).join('\n'), t('points'), 4));
+      const fx = (c.dvw_facts || [])[i] || [];
+      if (fx.length) h.push(`<div class="facts"><span class="muted">${esc(t('facts'))}</span>${fx.map((f, j) => `<button type="button" class="fact" data-fact="${i}.${j}">${f.replace(/<[^>]+>/g, '')}</button>`).join('')}</div>`);
+      if (sp.table) {
+        const tb = sp.table;
+        h.push(`<p class="muted">${esc(t('table'))}</p><div class="tw"><table class="ed"><tr>${tb.head.map((x, k) => `<th><input data-c="th.${i}.${k}" value="${esc(x)}"></th>`).join('')}</tr>` +
+          tb.rows.map((r, a) => `<tr>${r.cells.map((x, k) => `<td><input data-c="td.${i}.${a}.${k}" value="${esc(x)}"><select data-c="cl.${i}.${a}.${k}">${Object.entries(t('cls')).map(([v, lab]) => `<option value="${v}"${((r.cls || [])[k] || '') === v ? ' selected' : ''}>${esc(lab)}</option>`).join('')}</select></td>`).join('')}</tr>`).join('') + '</table></div>');
+      }
+      h.push('</details>');
+    });
+    h.push(area('foot', c.foot, t('foot'), 3));
+    $('#ckpanel').innerHTML = h.join('');
+  }
+
+  // ---------- calcolo / compute ----------
+  async function calc() {
+    const s = st(), fl = files(), msg = $('#ckmsg');
+    if (!fl.length || !s.setter) { msg.textContent = t('nodvw'); return; }
+    msg.textContent = t('calcing'); await new Promise(r => setTimeout(r, 30));
+    try {
+      const N = C3().numbers(JSON.stringify(fl), s.team, s.us, +s.setter, +s.weight || 3), name = fullName();
+      for (const lang of ['it', 'en']) {
+        const d = JSON.parse(C3().draft(N, name, lang));
+        if (!s[lang]) { s[lang] = d; continue; }   // prima volta: bozza intera / first time: whole draft
+        const c = s[lang];   // dopo: solo tabella, numeri pronti e piede; i testi restano / later: table, facts, footer only
+        c.dvw_facts = d.dvw_facts; c.foot = d.foot;
+        const ti = d.steps.findIndex(x => x.table), ci = c.steps.findIndex(x => x.table);
+        if (ti >= 0) { if (ci >= 0) c.steps[ci].table = d.steps[ti].table; else if (c.steps[ti]) c.steps[ti].table = d.steps[ti].table; }
+      }
+      s.made = new Date().toISOString().slice(0, 10);
+      E().save(); panel(); await preview(); msg.textContent = t('done');
+    } catch (e) { msg.textContent = 'Errore / error: ' + String(e.message || e).split('\n').slice(-2).join(' '); }
+  }
+
+  // ---------- disegno con chiave_lettura.py / drawing ----------
+  async function preview() {
+    const c = cfg(), fr = $('#ckframe');
+    if (!c) { fr.srcdoc = ''; return; }
+    await D().engine();
+    try {
+      let html = C3().render(JSON.stringify(c));
+      // anteprima: carattere dell'app (Inter, come nei PDF degli script) e pagina A4 con il margine di @page (7 mm)
+      // preview: app font (Inter, as in the scripts' PDFs) and A4 page with the @page margin (7 mm)
+      html = html.replace('</head>', `<style>${E().fontcss()}</style><style>html{background:#e9ebef}body{margin:0}#pg{width:794px;height:1123px;box-sizing:border-box;padding:26px;background:#fff;overflow:hidden;font-family:Inter,'Helvetica Neue',Arial,sans-serif;color:#111;font-size:9.5pt}</style></head>`);
+      fr.srcdoc = html;
+      await new Promise(ok => { fr.onload = ok; });
+      const d = fr.contentDocument, pg = d.createElement('div'); pg.id = 'pg';
+      while (d.body.firstChild) pg.appendChild(d.body.firstChild);
+      d.body.appendChild(pg);
+      fr.style.height = '1123px'; fit();
+      $('#ckmsg').textContent = pg.scrollHeight > pg.clientHeight + 1 ? t('over') : ($('#ckmsg').textContent === t('over') ? '' : $('#ckmsg').textContent);
+    } catch (e) { $('#ckmsg').textContent = 'Errore / error: ' + String(e.message || e).split('\n').slice(-2).join(' '); }
+  }
+  function fit() { const box = $('#ckview'), fr = $('#ckframe'), sc = Math.min(1, (box.clientWidth - 4) / 794); fr.style.transform = `scale(${sc})`; box.style.height = (1123 * sc) + 'px'; }
+  async function download() {
+    const b = $('#ckpdf'); b.disabled = true; b.textContent = t('wait');
+    try {
+      const d = $('#ckframe').contentDocument, css = [...d.querySelectorAll('style')].map(s => s.textContent).join('\n'), R = window.S2B_REPORT;
+      const img = await R.pageJpeg(d, d.getElementById('pg'), css, 794, 1123);
+      await E().download(`${cfg().filename || 'chiave_di_lettura'}.pdf`, R.pdf([img]), 'application/pdf');
+    } catch (e) { $('#ckmsg').textContent = 'PDF: ' + (e.message || e); }
+    b.disabled = false; b.textContent = t('pdf');
+  }
+  async function exportJson() {
+    for (const lang of ['it', 'en']) { const c = st()[lang]; if (c) await E().download(`config_chiave_${(st().team || 'avversario').toLowerCase().replace(/[^a-z0-9]+/g, '_')}_${lang}.json`, JSON.stringify(c, null, 1), 'application/json'); }
+  }
+  async function importJson(fl) {
+    const s = st(); let n = 0;
+    for (const f of fl) {
+      try {
+        const c = JSON.parse(await f.text());
+        if (!c.steps || !c.title) throw new Error();
+        const lang = /_en\b|game_key|_EN/.test(f.name + ' ' + (c.filename || '')) ? 'en' : 'it';
+        s[lang] = c; n++;
+      } catch (e) { $('#ckmsg').textContent = t('bad') + ': ' + f.name; return; }
+    }
+    E().save(); panel(); preview(); $('#ckmsg').textContent = n === 2 ? t('both') : '';
+  }
+
+  // ---------- modifiche / edits ----------
+  function changed(full) { E().save(); clearTimeout(timer); timer = setTimeout(() => { if (full) panel(); preview(); }, 300); }
+  function onField(e) {
+    const el = e.target, s = st();
+    if (el.dataset.sig) { const off = new Set(s.off); if (el.checked) off.delete(el.dataset.sig); else off.add(el.dataset.sig); s.off = [...off]; return changed(true); }
+    const k = el.dataset.c; if (!k) return;
+    const v = el.value;
+    if (k === 'team') { s.team = v.trim(); s.off = []; s.setter = ''; return changed(true); }
+    if (k === 'us') { s.us = v.trim(); return changed(false); }
+    if (k === 'weight') { const n = parseFloat(v.replace(',', '.')); if (isNaN(n)) { el.classList.add('bad'); return; } s.weight = n; el.classList.remove('bad'); return; }
+    if (k === 'setter') { s.setter = +v; return changed(true); }
+    if (k === 'setterx') { if (v && isNaN(+v)) { el.classList.add('bad'); return; } if (v) s.setter = +v; el.classList.remove('bad'); return changed(true); }
+    const c = cfg(); if (!c) return;
+    if (['title', 'subtitle', 'key', 'foot'].includes(k)) c[k] = v.trim();
+    else if (k.startsWith('st.')) { const [, i, f] = k.split('.'); if (f === 'title') c.steps[i].title = v.trim(); else c.steps[i].points = v.split('\n').map(x => x.trim()).filter(Boolean); }
+    else if (k.startsWith('th.')) { const [, i, j] = k.split('.'); c.steps[i].table.head[j] = v; }
+    else if (k.startsWith('td.')) { const [, i, a, j] = k.split('.'); c.steps[i].table.rows[a].cells[j] = v; }
+    else if (k.startsWith('cl.')) { const [, i, a, j] = k.split('.'), r = c.steps[i].table.rows[a]; r.cls = r.cls || r.cells.map(() => ''); r.cls[j] = v; }
+    changed(false);
+  }
+  function insert(ta, text) {
+    const a = ta.selectionStart ?? ta.value.length, b = ta.selectionEnd ?? a;
+    ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
+    ta.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  function onClick(e) {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.c === 'calc') return calc();
+    const c = cfg();
+    if (b.dataset.fact && c) {   // numero pronto -> nuova riga nel riquadro / ready number -> new line in the box
+      const [i, j] = b.dataset.fact.split('.'), ta = $(`#ckpanel textarea[data-c="st.${i}.points"]`);
+      insert(ta, (ta.value && !ta.value.endsWith('\n') ? '\n' : '') + c.dvw_facts[i][j]);
+      return;
+    }
+    if (b.dataset.f && lastArea) {   // formato sul testo selezionato / format the selected text
+      const ta = lastArea, a = ta.selectionStart, z = ta.selectionEnd; if (a === z) return;
+      const sel = ta.value.slice(a, z), w = b.dataset.f === 'b' ? `<b>${sel}</b>` : `<span class='${b.dataset.f}'>${sel}</span>`;
+      ta.setSelectionRange(a, z); insert(ta, w);
+    }
+  }
+
+  // ---------- finestra / window ----------
+  async function show(on) {
+    $('#ckov').classList.toggle('open', on); document.body.classList.toggle('ovopen', on);
+    if (!on) return;
+    labels(); $('#ckpanel').innerHTML = `<p class="muted">${esc(t('loading'))}</p>`;
+    try { await D().engine(); } catch (e) { return; }
+    panel(); preview();
+  }
+  function labels() {
+    $('#ckbtn').textContent = t('open');
+    $$('#ckov [data-k2]').forEach(el => { el.textContent = t(el.dataset.k2); });
+    $$('#ckov [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === which));
+  }
+  function init() {
+    $('#ckbtn').onclick = () => { $('#menu').open = false; show(true); };
+    $('#ckclose').onclick = () => show(false);
+    $$('#ckov [data-v]').forEach(b => b.onclick = () => { which = b.dataset.v; labels(); panel(); preview(); });
+    $('#ckpdf').onclick = download; $('#ckjson').onclick = exportJson;
+    $('#ckimpbtn').onclick = () => $('#ckimp').click();
+    $('#ckimp').onchange = e => { importJson([...e.target.files]); e.target.value = ''; };
+    $('#ckpanel').addEventListener('change', onField);
+    $('#ckpanel').addEventListener('click', onClick);
+    $('#ckpanel').addEventListener('focusin', e => { if (e.target.tagName === 'TEXTAREA') lastArea = e.target; });
+    window.addEventListener('resize', fit);
+    $('#lang').addEventListener('change', () => { labels(); if ($('#ckov').classList.contains('open')) panel(); });
+    labels();
+  }
+  window.S2B_CHIAVE = { show, preview, calc, state: st };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+<script>/*
+ * studio.js - "Genera Studio" (19/12/2026, deciso da Lino): dai DVW scelti in "Nuovo avversario dai DVW", in un passo,
+ * crea l'avversario (foglio panchina, report battuta, game plan), prepara distribuzione sestetto e chiave di lettura
+ * (numeri e tabella; i testi li scrive Lino dopo) e scarica uno zip con tutti i PDF IT/EN.
+ * Ogni PDF è quello che la sua schermata scaricherebbe a mano: le schermate vengono aperte una dopo l'altra e i loro
+ * download raccolti (S2B_COLLECT), poi messi in uno zip.
+ * "Generate study": from the DVW chosen in "New opponent from DVW", in one step: creates the opponent, prepares setter
+ * distribution and reading key, and downloads a zip with every PDF (IT/EN), each one exactly as its screen makes it.
+ */
+(function () {
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const E = () => window.S2B_EDITOR, L = () => (E() && E().lang()) || 'it';
+  const TX = {
+    it: { btn: 'Genera Studio', note: 'Crea l\'avversario e tutti i documenti in un passo (foglio panchina, report battuta, game plan, distribuzione sestetto, chiave di lettura) e scarica uno zip con tutti i PDF IT/EN. I testi della chiave si scrivono dopo.',
+      step: (k, n, w) => `Studio: ${k}/${n} · ${w}`, done: (n, f) => `Studio pronto: ${n} PDF in ${f}. Controlla le proposte e scrivi i testi della chiave, poi riscarica i PDF da ogni schermata.`,
+      fail: 'Studio interrotto', sheet: 'foglio panchina', serve: 'report battuta', gp: 'game plan', ss: 'distribuzione sestetto', ck: 'chiave di lettura', zip: 'zip' },
+    en: { btn: 'Generate study', note: 'Creates the opponent and every document in one step (bench sheet, serve report, game plan, setter distribution, reading key) and downloads a zip with all the PDFs IT/EN. Reading-key texts are written afterwards.',
+      step: (k, n, w) => `Study: ${k}/${n} · ${w}`, done: (n, f) => `Study ready: ${n} PDFs in ${f}. Check the proposals and write the reading-key texts, then download the PDFs again from each screen.`,
+      fail: 'Study stopped', sheet: 'bench sheet', serve: 'serve report', gp: 'game plan', ss: 'setter distribution', ck: 'reading key', zip: 'zip' }
+  };
+  const t = k => TX[L()][k];
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  async function until(f, ms = 120000) { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) throw new Error('timeout'); await sleep(150); } }
+
+  // ---------- zip (solo archiviazione, nessuna compressione: i PDF sono già compressi) / store-only zip ----------
+  const CRC = (() => { const T = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; } return T; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  function zip(files) {   // files: [{name, data: Uint8Array}]
+    const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+    const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    for (const f of files) {
+      const nm = enc.encode(f.name), c = crc32(f.data), h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, dt, true); h.setUint16(12, dd, true); h.setUint32(14, c, true); h.setUint32(18, f.data.length, true); h.setUint32(22, f.data.length, true);
+      h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+      parts.push(new Uint8Array(h.buffer), nm, f.data);
+      const z = new DataView(new ArrayBuffer(46));
+      z.setUint32(0, 0x02014b50, true); z.setUint16(4, 20, true); z.setUint16(6, 20, true); z.setUint16(8, 0x0800, true); z.setUint16(10, 0, true);
+      z.setUint16(12, dt, true); z.setUint16(14, dd, true); z.setUint32(16, c, true); z.setUint32(20, f.data.length, true); z.setUint32(24, f.data.length, true);
+      z.setUint16(28, nm.length, true); z.setUint32(42, off, true);
+      cen.push(new Uint8Array(z.buffer), nm);
+      off += 30 + nm.length + f.data.length;
+    }
+    const size = cen.reduce((a, u) => a + u.length, 0), e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob([...parts, ...cen, new Uint8Array(e.buffer)], { type: 'application/zip' });
+  }
+
+  // ---------- raccolta dei PDF / collecting the PDFs ----------
+  let got = [];
+  const collected = () => got.length;
+  async function grab(click, label) {   // un clic su "Scarica PDF" e attesa del file / one click and wait for the file
+    const n = collected(); click(); await until(() => collected() > n, 180000); return got[got.length - 1];
+  }
+  async function sheetPDFs() {
+    const ed = E(), was = ed.st.lang;
+    for (const lang of ['it', 'en']) {
+      if (ed.st.lang !== lang) { $('#lang').value = lang; $('#lang').dispatchEvent(new Event('change')); await sleep(400); }
+      const cv = await window.S2B_PDF.sheetCanvas(3);
+      const jpg = Uint8Array.from(atob(cv.toDataURL('image/jpeg', 0.95).split(',')[1]), ch => ch.charCodeAt(0));
+      await ed.download((ed.cfg().id || 'foglio_panchina_' + lang) + '.pdf', window.S2B_PDF.jpegPDF(jpg, cv.width, cv.height), 'application/pdf');
+    }
+    if (ed.st.lang !== was) { $('#lang').value = was; $('#lang').dispatchEvent(new Event('change')); }
+  }
+  const frameReady = (sel, part) => () => { const d = $(sel).contentDocument; return d && d.readyState === 'complete' && d.querySelector(part); };
+  async function viewPDF(ov, viewSel, frameSel, part, pdfSel, msgSel) {
+    const old = $(frameSel).contentDocument;   // aspetta il disegno NUOVO, non quello di prima / wait for the NEW drawing
+    $(viewSel).click(); await sleep(300);
+    await until(() => $(frameSel).contentDocument !== old && frameReady(frameSel, part)()); await until(() => !/…/.test($(msgSel).textContent)); await sleep(700);
+    await grab(() => $(pdfSel).click());
+  }
+
+  async function generate() {
+    const msg = $('#dvwmsg'), btn = $('#dvwstudio'), steps = 11;
+    let k = 0; const step = w => { k++; msg.textContent = $('#status').textContent = t('step')(k, steps, t(w)); };   // la finestra DVW si chiude: avanzamento anche in alto / progress also in the header
+    btn.disabled = true; got = [];
+    const keyBefore = E().st.key;
+    try {
+      $('#dvwsr').checked = true; $('#dvwgp').checked = true;   // lo studio comprende report battuta e game plan
+      step('sheet');
+      await window.S2B_DVW.create();
+      if (E().st.key === keyBefore) throw new Error(msg.textContent || 'create');
+      window.S2B_COLLECT = got;
+      await sheetPDFs(); step('sheet');
+      // report battuta: staff e atlete / serve report: staff and athletes
+      window.S2B_REPORT.show(true);
+      step('serve'); await viewPDF('#srov', '#srov [data-w="coach"]', '#srframe', '.page', '#srpdf', '#srmsg');
+      step('serve'); await viewPDF('#srov', '#srov [data-w="athletes"]', '#srframe', '.page', '#srpdf', '#srmsg');
+      $('#srclose').click();
+      // game plan: staff IT, staff EN, atlete / staff IT, staff EN, athletes
+      window.S2B_GAMEPLAN.show(true);
+      for (const v of ['it', 'en', 'ath']) { step('gp'); await viewPDF('#gpov', `#gpov [data-v="${v}"]`, '#gpframe', 'body *', '#gppdf', '#gpmsg'); }
+      $('#gpclose').click();
+      // distribuzione sestetto IT/EN (colonne proposte) / setter distribution IT/EN (proposed columns)
+      await window.S2B_SESTETTO.show(true);
+      for (const v of ['it', 'en']) { step('ss'); await viewPDF('#ssov', `#ssov [data-v="${v}"]`, '#ssframe', '.page', '#sspdf', '#ssmsg'); }
+      $('#ssclose').click();
+      // chiave di lettura: numeri e tabella, testi da scrivere / reading key: numbers and table, texts to write
+      await window.S2B_CHIAVE.show(true); await window.S2B_CHIAVE.calc();
+      for (const v of ['it', 'en']) { await viewPDF('#ckov', `#ckov [data-v="${v}"]`, '#ckframe', '#pg', '#ckpdf', '#ckmsg'); }
+      $('#ckclose').click(); step('ck');
+      window.S2B_COLLECT = null;
+      const files = [];
+      for (const f of got) files.push({ name: f.name, data: new Uint8Array(await (f.data instanceof Blob ? f.data : new Blob([f.data])).arrayBuffer()) });
+      const team = (E().st.doc.name || 'Studio').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '');
+      const name = `Studio_${team}_${new Date().toISOString().slice(0, 10)}.zip`;
+      await E().download(name, zip(files), 'application/zip');
+      msg.textContent = $('#status').textContent = t('done')(files.length, name);
+      window.S2B_STUDIO.last = { name, files: files.map(f => f.name) };
+    } catch (e) {
+      window.S2B_COLLECT = null;
+      msg.innerHTML = `<span class="bad">${t('fail')}</span>: ${String(e.message || e).slice(0, 200)}`; $('#status').textContent = t('fail'); console.error(e);
+      for (const id of ['#srclose', '#gpclose', '#ssclose', '#ckclose']) { const ov = $(id).closest('[role=dialog]'); if (ov.classList.contains('open')) $(id).click(); }
+    }
+    btn.disabled = false;
+  }
+  function labels() { $('#dvwstudio').textContent = t('btn'); $('#dvwstudionote').textContent = t('note'); }
+  function init() {
+    $('#dvwstudio').onclick = generate;
+    $('#lang').addEventListener('change', labels); labels();
+    const upd = () => { $('#dvwstudio').disabled = $('#dvwcreate').disabled; };
+    new MutationObserver(upd).observe($('#dvwcreate'), { attributes: true, attributeFilter: ['disabled'] }); upd();
+  }
+  window.S2B_STUDIO = { generate, zip, crc32 };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
